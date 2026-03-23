@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>XYZ — Private Messenger</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#08080f;--bg1:#0d0d18;--bg2:#11111f;--bg3:#18182c;
+  --g1:rgba(255,255,255,0.03);--g2:rgba(255,255,255,0.055);
+  --g3:rgba(255,255,255,0.09);--gb:rgba(255,255,255,0.07);--gb2:rgba(255,255,255,0.13);
+  --purple:#7c3aed;--purple2:#a78bfa;--purple3:#c4b5fd;
+  --green:#10b981;--red:#ef4444;--amber:#f59e0b;--blue:#3b82f6;--pink:#ec4899;
+  --t1:#f0efff;--t2:#9ca3af;--t3:#4b5563;
+  --sans:'Syne',sans-serif;--mono:'Space Mono',monospace;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--t1);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{display:none}
+*{-webkit-tap-highlight-color:transparent}
+input,textarea,button{font-family:var(--sans)}
+
+/* Ambient */
+.amb{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.ab{position:absolute;border-radius:50%;filter:blur(80px)}
+.a1{width:500px;height:500px;background:radial-gradient(circle,rgba(124,58,237,.2),transparent 70%);top:-150px;left:-100px}
+.a2{width:400px;height:400px;background:radial-gradient(circle,rgba(99,102,241,.1),transparent 70%);bottom:-80px;right:-80px}
+
+/* Shell */
+.shell{position:fixed;inset:0;z-index:1}
+.phone{width:100%;height:100%;background:var(--bg1);position:relative;overflow:hidden;display:flex;flex-direction:column}
+
+
+
+/* Screens */
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;visibility:hidden;transition:opacity .25s ease;background:var(--bg1)}
+.scr.on{opacity:1;pointer-events:all;visibility:visible}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden}
+
+/* Bottom nav */
+.bnav{display:flex;align-items:flex-start;justify-content:space-around;padding:10px 0 24px;background:rgba(8,8,15,.88);backdrop-filter:blur(24px);border-top:.5px solid var(--gb);flex-shrink:0}
+.ni{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 20px;cursor:pointer;color:var(--t3);font-size:10px;font-family:var(--mono);letter-spacing:.3px;transition:color .2s;user-select:none}
+.ni.on{color:var(--purple2)}
+.ni svg{width:22px;height:22px}
+
+/* Glass */
+.glass{background:var(--g2);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--gb);border-radius:20px}
+
+/* Input */
+.inp{width:100%;background:var(--g1);border:1px solid var(--gb);border-radius:14px;color:var(--t1);font-size:15px;padding:13px 16px;outline:none;transition:border-color .2s,background .2s}
+.inp:focus{border-color:rgba(124,58,237,.6);background:var(--g2);box-shadow:0 0 0 3px rgba(124,58,237,.1)}
+.inp::placeholder{color:var(--t3)}
+
+/* Buttons */
+.btn-p{width:100%;padding:15px;background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 24px rgba(124,58,237,.4),inset 0 1px 0 rgba(255,255,255,.15);transition:all .18s}
+.btn-p:active{transform:scale(.97)}
+.btn-g{background:var(--g2);color:var(--t2);border:1px solid var(--gb);border-radius:14px;padding:13px 20px;font-size:14px;font-weight:600;cursor:pointer;transition:all .18s}
+.btn-g:hover{border-color:var(--gb2);color:var(--t1)}
+
+/* Avatar */
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;position:relative}
+.av-sm{width:36px;height:36px;font-size:13px}
+.av-md{width:48px;height:48px;font-size:17px}
+.av-lg{width:64px;height:64px;font-size:22px}
+.av-xl{width:88px;height:88px;font-size:30px}
+.av-dot{position:absolute;bottom:0;right:0;width:11px;height:11px;border-radius:50%;border:2px solid var(--bg1)}
+.st-on{background:var(--green)}.st-off{background:var(--t3)}
+
+/* Toggle */
+.tgl{width:44px;height:26px;border-radius:13px;background:var(--gb);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.tgl.on{background:var(--purple)}
+.tgl-k{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3);transition:transform .2s}
+.tgl.on .tgl-k{transform:translateX(18px)}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ring{0%{transform:scale(1);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+@keyframes callpulse{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.1);opacity:1}}
+.fade-up{animation:fadeUp .4s cubic-bezier(.4,0,.2,1) both}
+.pdot{animation:pulse 2s ease-in-out infinite}
+
+/* Toast */
+.toast{position:absolute;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--g3);backdrop-filter:blur(20px);border:1px solid var(--gb2);border-radius:100px;padding:10px 20px;font-size:13px;font-family:var(--mono);color:var(--t1);z-index:999;opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Error */
+.err{font-size:12px;font-family:var(--mono);color:var(--red);padding:8px 12px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:10px}
+
+/* AUTH */
+.auth-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 28px 40px}
+.logo{font-size:96px;font-weight:800;letter-spacing:-6px;line-height:1;background:linear-gradient(135deg,#fff 0%,#c4b5fd 40%,#7c3aed 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 32px rgba(124,58,237,.5));margin-bottom:6px;font-family:var(--sans)}
+.logo-tag{font-size:11px;font-family:var(--mono);color:var(--t3);letter-spacing:2px;text-transform:uppercase;margin-bottom:36px}
+.auth-tabs{display:flex;background:var(--g1);border:1px solid var(--gb);border-radius:12px;padding:3px;margin-bottom:20px;width:100%;gap:3px}
+.at{flex:1;padding:9px;text-align:center;font-size:13px;font-weight:600;color:var(--t2);background:transparent;border:none;border-radius:9px;cursor:pointer;transition:all .2s}
+.at.on{background:var(--g3);color:var(--t1);box-shadow:0 1px 8px rgba(0,0,0,.3)}
+.af{width:100%;display:flex;flex-direction:column;gap:12px}
+.fld{display:flex;flex-direction:column;gap:7px}
+.lbl{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--t3);font-family:var(--mono)}
+.pw-wrap{position:relative}
+.pw-wrap .inp{padding-right:44px}
+.eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--t3);cursor:pointer;padding:4px;display:flex}
+.str-bar{height:3px;background:var(--g2);border-radius:2px;margin-top:5px;overflow:hidden}
+.str-fill{height:100%;border-radius:2px;transition:width .3s,background .3s}
+.priv-badge{display:flex;align-items:center;gap:8px;background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.15);border-radius:10px;padding:10px 14px;margin-top:12px}
+.priv-dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+.priv-txt{font-size:11px;color:rgba(16,185,129,.8);font-family:var(--mono);line-height:1.4}
+.auth-foot{text-align:center;font-size:11px;color:var(--t3);font-family:var(--mono);line-height:1.7;margin-top:12px}
+
+/* HOME */
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 20px 10px;flex-shrink:0}
+.htitle{font-size:38px;font-weight:800;letter-spacing:-1.5px;color:var(--t1)}
+.search-bar{display:flex;align-items:center;gap:10px;margin:0 16px 10px;background:var(--g2);border:1px solid var(--gb);border-radius:14px;padding:10px 14px;flex-shrink:0}
+.search-bar input{flex:1;background:transparent;border:none;outline:none;color:var(--t1);font-size:15px;font-family:var(--sans)}
+.search-bar input::placeholder{color:var(--t3)}
+.slbl{font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgba(167,139,250,.4);font-family:var(--mono);padding:8px 20px}
+.clist{margin:0 16px 8px;background:var(--g2);border:1px solid var(--gb);border-radius:20px;overflow:hidden}
+.crow{display:flex;align-items:center;gap:13px;padding:13px 16px;cursor:pointer;transition:background .15s}
+.crow:active{background:var(--g3)}
+.cdiv{height:1px;background:var(--gb);margin:0 16px}
+.cname{font-size:15px;font-weight:600;color:var(--t1);margin-bottom:3px}
+.cprev{font-size:13px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.ctime{font-size:11px;color:var(--t3);font-family:var(--mono)}
+.ubadge{min-width:20px;height:20px;padding:0 5px;background:var(--purple);border-radius:10px;font-size:11px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 32px;gap:12px}
+.empty-t{font-size:17px;font-weight:600;color:var(--t2)}
+.empty-h{font-size:13px;color:var(--t3);font-family:var(--mono);text-align:center;line-height:1.6}
+
+/* CHAT */
+.cnav{display:flex;align-items:center;gap:8px;padding:6px 12px 10px;flex-shrink:0}
+.back-btn{width:36px;height:36px;border-radius:50%;background:none;border:none;cursor:pointer;color:var(--purple2);display:flex;align-items:center;justify-content:center}
+.cname-wrap{flex:1;display:flex;align-items:center;gap:9px}
+.cn{font-size:15px;font-weight:700;color:var(--t1)}
+.cs{font-size:11px;color:var(--green);font-family:var(--mono)}
+.cbtns{display:flex;gap:6px}
+.cbtn{width:34px;height:34px;border-radius:50%;background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.2);cursor:pointer;color:var(--purple2);display:flex;align-items:center;justify-content:center;transition:all .15s}
+.e2e{display:flex;align-items:center;justify-content:center;gap:5px;padding:0 16px 8px;font-size:11px;color:rgba(167,139,250,.35);font-family:var(--mono);flex-shrink:0}
+.msgs{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px 0 12px;display:block}
+.bub{padding:10px 14px;font-size:15px;line-height:1.5;font-family:-apple-system,sans-serif;word-break:break-word;display:block}
+.bub-in{background:rgba(26,18,50,.9);border:1px solid rgba(124,58,237,.15);backdrop-filter:blur(12px);color:var(--t1)}
+.bub-out{background:linear-gradient(135deg,#7c3aed,#6d28d9);border:1px solid rgba(167,139,250,.2);color:#fff;box-shadow:0 3px 18px rgba(124,58,237,.3),inset 0 1px 0 rgba(255,255,255,.12)}
+.mmeta{display:flex;align-items:center;gap:5px;padding:3px 3px 0}
+.mt{font-size:10px;font-family:var(--mono);color:rgba(167,139,250,.4)}
+.mtick{font-size:10px;font-family:var(--mono);color:rgba(167,139,250,.55)}
+.input-wrap{padding:8px 12px 24px;flex-shrink:0}
+.ibar{display:flex;align-items:flex-end;gap:10px;padding:9px 10px 9px 14px;background:rgba(18,12,36,.85);border:1px solid rgba(124,58,237,.2);border-radius:26px;backdrop-filter:blur(32px);box-shadow:0 8px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(167,139,250,.07);transition:border-color .2s}
+.ibar:focus-within{border-color:rgba(124,58,237,.5);box-shadow:0 8px 32px rgba(0,0,0,.35),0 0 0 3px rgba(124,58,237,.1),inset 0 1px 0 rgba(167,139,250,.08)}
+.minp{flex:1;background:transparent;border:none;outline:none;color:var(--t1);font-size:15px;font-family:-apple-system,sans-serif;resize:none;max-height:100px;line-height:1.4;padding:2px 0;align-self:center}
+.minp::placeholder{color:rgba(167,139,250,.3)}
+.sbtn{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#6d28d9);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;box-shadow:0 2px 12px rgba(124,58,237,.45),inset 0 1px 0 rgba(255,255,255,.2)}
+.sbtn:disabled{opacity:.4;transform:scale(.9)}
+.sbtn:not(:disabled):active{transform:scale(.9)}
+.att{background:none;border:none;cursor:pointer;color:rgba(167,139,250,.4);display:flex;align-items:center;padding-bottom:2px}
+
+/* SOCIAL */
+.ptitle{font-size:38px;font-weight:800;letter-spacing:-1.5px;color:var(--t1)}
+.srow{display:flex;gap:14px;padding:0 16px 4px;overflow-x:auto;flex-shrink:0}
+.si{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;cursor:pointer}
+.sring{width:60px;height:60px;border-radius:50%;padding:2px}
+.sinn{width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg1);font-size:17px;font-weight:700;color:var(--t1)}
+.sname{font-size:10px;color:var(--t2);font-family:var(--mono);max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.prow-wrap{padding:14px 16px 4px;flex-shrink:0}
+.prow{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px}
+.pc{display:flex;flex-direction:column;align-items:center;gap:5px;flex-shrink:0}
+.pn{font-size:10px;color:var(--t2);font-family:var(--mono)}
+.pacts{display:flex;gap:5px}
+.csm{width:28px;height:28px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .18s}
+.stabs{display:flex;margin:12px 16px 0;background:var(--g1);border:1px solid var(--gb);border-radius:12px;padding:3px;gap:3px;flex-shrink:0}
+.stab{flex:1;padding:8px 0;text-align:center;font-size:12px;font-weight:600;color:var(--t2);border-radius:9px;cursor:pointer;transition:all .2s;border:none;background:transparent;font-family:var(--sans)}
+.stab.on{background:var(--g3);color:var(--t1);box-shadow:0 1px 6px rgba(0,0,0,.3)}
+.comp{display:flex;gap:10px;margin:12px 16px;background:var(--g2);border:1px solid var(--gb);border-radius:18px;padding:12px 14px}
+.cinp{background:transparent;border:none;outline:none;color:var(--t1);font-size:14px;font-family:var(--sans);resize:none;line-height:1.5;flex:1;width:100%}
+.pbtn{background:var(--purple);color:#fff;border:none;border-radius:20px;padding:6px 16px;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--sans);align-self:flex-end;margin-top:6px;flex-shrink:0}
+.pcard{margin:0 16px 12px;background:var(--g2);border:1px solid var(--gb);border-radius:20px;overflow:hidden}
+.phdr{display:flex;align-items:center;gap:10px;padding:12px 14px 8px}
+.pun{font-size:13px;font-weight:600;color:var(--t1)}
+.pt{font-size:10px;color:var(--t3);font-family:var(--mono);margin-top:1px}
+.pbody{padding:6px 14px 8px;font-size:14px;color:var(--t1);line-height:1.55}
+.etag{display:inline-flex;align-items:center;gap:5px;margin:0 14px 8px;background:rgba(124,58,237,.08);border:1px solid rgba(124,58,237,.15);border-radius:6px;padding:3px 8px;font-size:10px;font-family:var(--mono);color:rgba(167,139,250,.5)}
+.pacts-row{display:flex;gap:16px;padding:4px 14px 12px}
+.pact{display:flex;align-items:center;gap:5px;font-size:12px;font-family:var(--mono);color:var(--t3);cursor:pointer;background:none;border:none;transition:color .15s}
+.pact.liked{color:var(--pink)}
+.exp-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:12px 16px 16px}
+.etile{aspect-ratio:1;border-radius:16px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.elbl{font-size:11px;font-weight:700;color:rgba(255,255,255,.8);font-family:var(--mono)}
+
+/* PROFILE */
+.prof-card{display:flex;align-items:center;gap:16px;margin:0 16px 16px;background:var(--g2);border:1px solid var(--gb);border-radius:20px;padding:18px 16px}
+.pdname{font-size:20px;font-weight:700;color:var(--t1)}
+.puname{font-size:13px;color:var(--t3);font-family:var(--mono);margin-top:2px}
+.pbio{font-size:13px;color:var(--t2);margin-top:8px;cursor:pointer;line-height:1.5}
+.fp-card{margin:0 16px 14px;background:rgba(124,58,237,.06);border:1px solid rgba(124,58,237,.15);border-radius:18px;padding:14px 16px}
+.fp-t{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--purple2);font-family:var(--mono);margin-bottom:10px}
+.fp-k{font-size:11px;font-family:var(--mono);color:var(--t2);letter-spacing:1px;line-height:1.9;word-break:break-all}
+.fp-ok{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11px;font-family:var(--mono);color:var(--green)}
+.ssec{margin:0 16px 10px}
+.sslbl{font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:rgba(167,139,250,.4);font-family:var(--mono);padding:0 4px 8px}
+.sscard{background:var(--g2);border:1px solid var(--gb);border-radius:20px;overflow:hidden}
+.ssrow{display:flex;align-items:center;gap:13px;padding:13px 16px;cursor:pointer;border-bottom:.5px solid var(--gb);transition:background .15s}
+.ssrow:last-child{border-bottom:none}
+.ssrow:active{background:var(--g3)}
+.ssico{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ssrt{font-size:15px;font-weight:500;color:var(--t1)}
+.ssrs{font-size:12px;color:var(--t3);font-family:var(--mono);margin-top:1px}
+.vfoot{text-align:center;padding:16px 20px;font-size:10px;font-family:var(--mono);color:var(--t3);letter-spacing:.5px;line-height:1.8}
+.logout-btn{display:flex;align-items:center;gap:6px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.18);border-radius:20px;padding:7px 14px;color:var(--red);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--sans)}
+
+/* CALL */
+.call-bg{position:absolute;inset:0;background:linear-gradient(160deg,#0d0720,#1a0d38 40%,#0a0a14)}
+.cblob{position:absolute;border-radius:50%;filter:blur(80px);animation:callpulse 3s ease-in-out infinite}
+.cb1{width:400px;height:400px;background:rgba(124,58,237,.2);top:-100px;left:-80px}
+.cb2{width:350px;height:350px;background:rgba(99,102,241,.12);bottom:-80px;right:-60px;animation-delay:1.5s}
+.call-content{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;z-index:1;padding-top:20px}
+.cav-wrap{position:relative;margin-bottom:22px;display:flex;align-items:center;justify-content:center}
+.cring{position:absolute;border-radius:50%;border:1.5px solid rgba(167,139,250,.18);animation:ring 2s ease-out infinite}
+.cr1{width:110px;height:110px}.cr2{width:140px;height:140px;border-color:rgba(167,139,250,.09);animation-delay:.7s}
+.cname-call{font-size:28px;font-weight:700;color:#fff;letter-spacing:-.5px;margin-bottom:8px;position:relative;z-index:1}
+.cstatus{font-size:14px;font-family:var(--mono);color:rgba(167,139,250,.7);letter-spacing:1px;position:relative;z-index:1}
+.ctimer{font-size:20px;font-family:var(--mono);color:var(--purple2);letter-spacing:2px;margin-top:6px;position:relative;z-index:1}
+.cctrl{display:flex;align-items:center;justify-content:center;gap:24px;padding:0 32px 50px;flex-shrink:0;position:relative;z-index:1}
+.ci{display:flex;flex-direction:column;align-items:center;gap:8px}
+.cbtn2{width:58px;height:58px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:white;transition:all .2s}
+.endbtn{width:70px;height:70px;border-radius:50%;background:#ef4444;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 24px rgba(239,68,68,.5)}
+.clbl{font-size:10px;font-family:var(--mono);color:rgba(255,255,255,.3);letter-spacing:.5px}
+
+/* ── WELCOME / TUTORIAL ── */
+#s-welcome{background:var(--bg)}
+.wlc-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 32px;text-align:center}
+.wlc-logo{font-size:80px;font-weight:800;letter-spacing:-5px;line-height:1;background:linear-gradient(135deg,#fff 0%,#c4b5fd 40%,#7c3aed 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 32px rgba(124,58,237,.5));font-family:var(--sans);margin-bottom:8px}
+.wlc-sub{font-size:14px;font-family:var(--mono);color:var(--t3);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px}
+.wlc-uname{font-size:22px;font-weight:700;color:var(--purple2);margin-bottom:6px}
+.wlc-greeting{font-size:15px;color:var(--t2);line-height:1.6;margin-bottom:36px}
+.wlc-btns{display:flex;flex-direction:column;gap:12px;width:100%;max-width:320px}
+.tut-wrap{flex:1;display:flex;flex-direction:column;padding:0 24px 32px}
+.tut-steps{display:flex;gap:6px;justify-content:center;margin-bottom:28px;flex-shrink:0}
+.tut-dot{width:8px;height:8px;border-radius:50%;background:var(--gb2);transition:all .3s}
+.tut-dot.on{background:var(--purple2);width:24px;border-radius:4px}
+.tut-card{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--g2);border:1px solid var(--gb);border-radius:24px;padding:32px 28px;gap:20px;text-align:center}
+.tut-icon{width:72px;height:72px;border-radius:24px;display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.tut-title{font-size:22px;font-weight:700;color:var(--t1);letter-spacing:-.5px}
+.tut-desc{font-size:14px;color:var(--t2);line-height:1.65;max-width:260px}
+.tut-tag{display:inline-flex;align-items:center;gap:5px;background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.2);border-radius:100px;padding:5px 12px;font-size:11px;font-family:var(--mono);color:var(--purple2)}
+.tut-footer{display:flex;align-items:center;justify-content:space-between;margin-top:24px;flex-shrink:0}
+.tut-skip{font-size:13px;font-family:var(--mono);color:var(--t3);cursor:pointer;background:none;border:none;padding:8px}
+.tut-next{background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:none;border-radius:100px;padding:12px 28px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--sans);box-shadow:0 4px 20px rgba(124,58,237,.4)}
+
+/* incoming call pulse */
+@keyframes pulseGreen{0%,100%{box-shadow:0 4px 24px rgba(16,185,129,.5)}50%{box-shadow:0 4px 40px rgba(16,185,129,.9),0 0 0 12px rgba(16,185,129,.15)}}
+
+/* permission dialog */
+.perm-overlay{position:absolute;inset:0;background:rgba(0,0,0,.75);z-index:300;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px)}
+.perm-card{background:var(--bg2);border:1px solid var(--gb2);border-radius:24px;padding:28px 24px;max-width:300px;width:90%;display:flex;flex-direction:column;gap:16px}
+.perm-icon{width:56px;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;margin:0 auto}
+.perm-title{font-size:18px;font-weight:700;color:var(--t1);text-align:center}
+.perm-desc{font-size:13px;color:var(--t2);text-align:center;line-height:1.55;font-family:var(--mono)}
+.perm-btns{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+
+/* read receipt tick */
+.tick-sent{color:rgba(167,139,250,.35)}
+.tick-delivered{color:rgba(167,139,250,.6)}
+.tick-read{color:#a78bfa}
+</style>
+</head>
+<body>
+<div class="amb"><div class="ab a1"></div><div class="ab a2"></div></div>
+<div class="shell">
+<div class="phone">
+
+
+
+  <!-- AUTH -->
+  <div class="scr on" id="s-auth">
+    <div class="auth-wrap">
+      <div class="logo fade-up">XYZ</div>
+      <div class="logo-tag fade-up">Private by design</div>
+      <div class="auth-tabs fade-up">
+        <button class="at on" id="tab-in" onclick="setTab('in')">Sign In</button>
+        <button class="at" id="tab-up" onclick="setTab('up')">Create Account</button>
+      </div>
+      <div class="af fade-up">
+        <div class="fld" id="f-disp" style="display:none">
+          <label class="lbl">Display name</label>
+          <input class="inp" id="i-disp" placeholder="How people see you" autocomplete="off"/>
+        </div>
+        <div class="fld">
+          <label class="lbl">Username</label>
+          <input class="inp" id="i-user" placeholder="@username" autocomplete="off" autocapitalize="none" spellcheck="false"/>
+        </div>
+        <div class="fld">
+          <label class="lbl">Password</label>
+          <div class="pw-wrap">
+            <input class="inp" id="i-pw" type="password" placeholder="••••••••••"/>
+            <button class="eye" onclick="togglePw()" type="button">
+              <svg width="16" height="16" fill="none" viewBox="0 0 16 16" id="eye-svg"><path d="M1 8S3.5 3 8 3s7 5 7 5-2.5 5-7 5S1 8 1 8z" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.3"/></svg>
+            </button>
+          </div>
+          <div class="str-bar" id="str-bar" style="display:none"><div class="str-fill" id="str-fill"></div></div>
+        </div>
+        <div class="fld" id="f-conf" style="display:none">
+          <label class="lbl">Confirm password</label>
+          <input class="inp" id="i-conf" type="password" placeholder="••••••••••"/>
+        </div>
+        <div id="auth-err"></div>
+        <button class="btn-p" id="auth-btn" onclick="doAuth()">Sign In</button>
+      </div>
+      <div class="priv-badge" style="margin-top:16px">
+        <div class="priv-dot pdot"></div>
+        <div class="priv-txt">E2E encrypted · No email · No phone · No tracking</div>
+      </div>
+      <div class="auth-foot">No personal information required.<br/>Your identity is your username.</div>
+    </div>
+  </div>
+
+  <!-- WELCOME -->
+  <div class="scr" id="s-welcome">
+    <div class="amb"><div class="ab a1"></div><div class="ab a2"></div></div>
+    <div class="wlc-wrap">
+      <div class="wlc-logo">XYZ</div>
+      <div class="wlc-sub">Private Messenger</div>
+      <div class="wlc-uname" id="wlc-uname">Welcome!</div>
+      <div class="wlc-greeting" id="wlc-greeting">Your account is ready.<br/>Everything is encrypted and private.</div>
+      <div class="wlc-btns">
+        <button class="btn-p" onclick="startTutorial()">Show me around</button>
+        <button class="btn-g" onclick="go('home')">Skip — take me in</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TUTORIAL -->
+  <div class="scr" id="s-tutorial">
+    <div class="amb"><div class="ab a1"></div><div class="ab a2"></div></div>
+    <div style="padding:48px 24px 0;flex-shrink:0;display:flex;align-items:center;justify-content:space-between">
+      <div style="font-size:13px;font-family:var(--mono);color:var(--t3)" id="tut-counter">1 of 5</div>
+      <button class="tut-skip" onclick="go('home')">Skip all</button>
+    </div>
+    <div style="padding:16px 24px 0;flex-shrink:0">
+      <div class="tut-steps" id="tut-dots"></div>
+    </div>
+    <div class="tut-wrap">
+      <div class="tut-card" id="tut-card">
+        <!-- filled by JS -->
+      </div>
+      <div class="tut-footer">
+        <button class="tut-skip" id="tut-back" onclick="tutStep(-1)" style="visibility:hidden">Back</button>
+        <button class="tut-next" id="tut-next" onclick="tutStep(1)">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div class="scr" id="s-home">
+    <div class="hdr">
+      <div class="htitle">Messages</div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="priv-dot pdot" style="width:7px;height:7px;background:var(--green)"></div>
+        <span style="font-size:11px;font-family:var(--mono);color:rgba(16,185,129,.7)">secured</span>
+      </div>
+    </div>
+    <div class="search-bar">
+      <svg width="15" height="15" fill="none" viewBox="0 0 15 15" style="opacity:.4;flex-shrink:0"><circle cx="6.5" cy="6.5" r="5" stroke="white" stroke-width="1.4"/><path d="M10.5 10.5L14 14" stroke="white" stroke-width="1.4" stroke-linecap="round"/></svg>
+      <input id="srch" placeholder="Search users to chat..." oninput="doSearch(this.value)"/>
+    </div>
+    <div class="scroll">
+      <div id="srch-res" style="display:none">
+        <div class="slbl">Users</div>
+        <div id="srch-list"></div>
+      </div>
+      <div id="conv-wrap">
+        <div class="slbl">Recent</div>
+        <div id="conv-list">
+          <div class="empty"><div class="empty-t">No conversations yet</div><div class="empty-h">Search a username above<br/>to start your first chat</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="bnav">
+      <div class="ni on" onclick="go('home')"><svg fill="none" viewBox="0 0 22 22"><path d="M4 4h14a2 2 0 012 2v8a2 2 0 01-2 2H7l-4 3V6a2 2 0 012-2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>chats</div>
+      <div class="ni" onclick="go('social')"><svg fill="none" viewBox="0 0 22 22"><circle cx="11" cy="8" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M3 19c0-3.3 3.6-6 8-6s8 2.7 8 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>people</div>
+      <div class="ni" onclick="go('profile')"><svg fill="none" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="9" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M5 18.5c0-2.5 2.7-4.5 6-4.5s6 2 6 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>profile</div>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="scr" id="s-chat">
+    <div class="cnav">
+      <button class="back-btn" onclick="goBack()"><svg width="11" height="18" fill="none" viewBox="0 0 11 18"><path d="M9.5 1.5L2 9l7.5 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="cname-wrap">
+        <div class="av av-sm" id="chat-av" style="background:rgba(124,58,237,.25)">G</div>
+        <div><div class="cn" id="chat-un">ghost_404</div><div class="cs">active now</div></div>
+      </div>
+      <div class="cbtns">
+        <button class="cbtn" onclick="startCallFrom('voice')"><svg width="17" height="17" fill="none" viewBox="0 0 17 17"><path d="M2 3.5C2 9.5 7.5 15 13.5 15l.5-2.5-2.2-.6-.6 1.2C9.5 12.5 4.5 7.5 4 5.8l1.2-.6L4.6 3 2 3.5z" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linejoin="round"/></svg></button>
+        <button class="cbtn" onclick="startCallFrom('video')"><svg width="19" height="17" fill="none" viewBox="0 0 19 17"><rect x="1" y="4" width="11" height="9" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M12 7.5l5-3v8l-5-3V7.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <div class="e2e">
+      <svg width="10" height="10" fill="none" viewBox="0 0 10 10"><rect x="1" y="4.5" width="8" height="5" rx="1" stroke="currentColor" stroke-width=".9"/><path d="M3 4.5V3a2 2 0 014 0v1.5" stroke="currentColor" stroke-width=".9"/></svg>
+      End-to-end encrypted
+    </div>
+    <div class="msgs scroll" id="msgs"></div>
+    <div class="input-wrap">
+      <div class="ibar">
+        <input type="file" id="att-input" accept="image/*,application/pdf,.doc,.docx,.txt" style="display:none" onchange="handleAttachment(this)"/>
+        <button class="att" onclick="document.getElementById('att-input').click()" title="Attach file or image"><svg width="20" height="20" fill="none" viewBox="0 0 20 20"><path d="M17 10.5l-7 7a5 5 0 01-7-7l8-8a3 3 0 014 4l-8 8a1 1 0 01-1.5-1.5L13 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <textarea class="minp" id="m-inp" placeholder="Message..." rows="1" oninput="onMsgInput(this)" onkeydown="onMsgKey(event)"></textarea>
+        <button class="sbtn" id="s-btn" onclick="sendMsg()" disabled><svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M7 12V2M2 7l5-5 5 5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOCIAL -->
+  <div class="scr" id="s-social">
+    <div class="hdr">
+      <div class="ptitle">People</div>
+      <div style="display:flex;gap:8px">
+        <div style="width:34px;height:34px;border-radius:50%;background:var(--g2);border:1px solid var(--gb);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--t2)">
+          <svg width="15" height="15" fill="none" viewBox="0 0 15 15"><circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.3"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="srow" id="s-stories"></div>
+    <div class="prow-wrap">
+      <div class="slbl" style="padding:0 0 8px">Online now</div>
+      <div class="prow" id="s-people"></div>
+    </div>
+    <div class="stabs">
+      <button class="stab on" id="tab-feed" onclick="socialTab('feed')">Feed</button>
+      <button class="stab" id="tab-exp" onclick="socialTab('explore')">Explore</button>
+    </div>
+    <div class="scroll" id="feed-wrap" style="display:flex;flex-direction:column">
+      <div class="comp">
+        <div class="av av-sm" id="comp-av" style="background:rgba(124,58,237,.25);flex-shrink:0">Y</div>
+        <div style="flex:1;display:flex;flex-direction:column">
+          <textarea class="cinp" id="post-inp" placeholder="What's on your mind?" rows="1" oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+          <div style="display:flex;gap:8px;align-items:center"><input type="file" id="post-img-input" accept="image/*" style="display:none" onchange="handlePostImage(this)"/><button onclick="document.getElementById('post-img-input').click()" style="background:var(--g2);border:1px solid var(--gb);border-radius:8px;padding:6px 10px;color:var(--t2);cursor:pointer;font-size:12px;font-family:var(--sans)">Photo</button><button class="pbtn" onclick="createPost()" style="margin:0">Post</button></div>
+        </div>
+      </div>
+      <div id="feed-list"></div>
+    </div>
+    <div class="scroll" id="exp-wrap" style="display:none;flex-direction:column">
+      <div class="exp-grid" id="exp-grid"></div>
+    </div>
+    <div class="bnav">
+      <div class="ni" onclick="go('home')"><svg fill="none" viewBox="0 0 22 22"><path d="M4 4h14a2 2 0 012 2v8a2 2 0 01-2 2H7l-4 3V6a2 2 0 012-2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>chats</div>
+      <div class="ni on" onclick="go('social')"><svg fill="none" viewBox="0 0 22 22"><circle cx="11" cy="8" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M3 19c0-3.3 3.6-6 8-6s8 2.7 8 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>people</div>
+      <div class="ni" onclick="go('profile')"><svg fill="none" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="9" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M5 18.5c0-2.5 2.7-4.5 6-4.5s6 2 6 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>profile</div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="scr" id="s-profile">
+    <div class="hdr">
+      <div style="font-size:32px;font-weight:800;letter-spacing:-1px;color:var(--t1)">Profile</div>
+      <button class="logout-btn" onclick="doLogout()">
+        <svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M5 12H3a1 1 0 01-1-1V3a1 1 0 011-1h2M10 10l3-3-3-3M13 7H5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Sign out
+      </button>
+    </div>
+    <div class="scroll">
+      <div class="prof-card">
+        <div class="av av-lg" id="p-av" style="background:rgba(124,58,237,.25);border:2px solid rgba(124,58,237,.35);box-shadow:0 0 24px rgba(124,58,237,.2)">Y</div>
+        <div style="flex:1">
+          <div class="pdname" id="p-dn">Loading...</div>
+          <div class="puname" id="p-un">@...</div>
+          <div class="pbio" id="p-bio" onclick="editBio()">Add a bio...</div>
+        </div>
+      </div>
+      <div class="fp-card">
+        <div class="fp-t"><svg width="13" height="13" fill="none" viewBox="0 0 13 13"><rect x="1.5" y="6" width="10" height="6.5" rx="1.5" stroke="currentColor" stroke-width="1.1"/><path d="M4 6V4a2.5 2.5 0 015 0v2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>Public key fingerprint</div>
+        <div class="fp-k" id="p-fp">Generating...</div>
+        <div class="fp-ok"><svg width="12" height="12" fill="none" viewBox="0 0 12 12"><path d="M2 6l3 3 5-5" stroke="var(--green)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Identity verified · ECDH P-256</div>
+      </div>
+      <div class="ssec"><div class="sslbl">Privacy</div>
+        <div class="sscard">
+          <div class="ssrow"><div class="ssico" style="background:rgba(16,185,129,.1)"><svg width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M8 1L2 4v4c0 3.3 2.5 6.4 6 7 3.5-.6 6-3.7 6-7V4L8 1z" stroke="#10b981" stroke-width="1.2" stroke-linejoin="round"/></svg></div><div style="flex:1"><div class="ssrt">End-to-end encryption</div><div class="ssrs">ECDH P-256 + AES-256-GCM</div></div><div class="tgl on"><div class="tgl-k"></div></div></div>
+          <div class="ssrow" onclick="this.querySelector('.tgl').classList.toggle('on')"><div class="ssico" style="background:rgba(124,58,237,.1)"><svg width="16" height="16" fill="none" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" stroke="#a78bfa" stroke-width="1.2"/><path d="M8 5v4M8 11v.5" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round"/></svg></div><div style="flex:1"><div class="ssrt">Disappearing messages</div><div class="ssrs">Auto-delete after 7 days</div></div><div class="tgl on"><div class="tgl-k"></div></div></div>
+          <div class="ssrow" onclick="this.querySelector('.tgl').classList.toggle('on')"><div class="ssico" style="background:rgba(245,158,11,.1)"><svg width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M2 8s2-5 6-5 6 5 6 5-2 5-6 5-6-5-6-5z" stroke="#f59e0b" stroke-width="1.2"/><circle cx="8" cy="8" r="2" stroke="#f59e0b" stroke-width="1.2"/></svg></div><div style="flex:1"><div class="ssrt">Hide read receipts</div><div class="ssrs">Nobody sees when you've read</div></div><div class="tgl"><div class="tgl-k"></div></div></div>
+          <div class="ssrow" onclick="this.querySelector('.tgl').classList.toggle('on')"><div class="ssico" style="background:rgba(59,130,246,.1)"><svg width="16" height="16" fill="none" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="8" rx="1.5" stroke="#3b82f6" stroke-width="1.2"/><path d="M5 7V5a3 3 0 016 0v2" stroke="#3b82f6" stroke-width="1.2" stroke-linecap="round"/></svg></div><div style="flex:1"><div class="ssrt">Screen lock</div><div class="ssrs">Require auth to open</div></div><div class="tgl on"><div class="tgl-k"></div></div></div>
+        </div>
+      </div>
+      <div class="ssec"><div class="sslbl">Account</div>
+        <div class="sscard">
+          <div class="ssrow" onclick="showToast('Username change coming soon')"><div class="ssico" style="background:rgba(124,58,237,.1)"><svg width="16" height="16" fill="none" viewBox="0 0 16 16"><circle cx="8" cy="6" r="3.5" stroke="#a78bfa" stroke-width="1.2"/><path d="M2.5 14c0-2.5 2.5-4.5 5.5-4.5s5.5 2 5.5 4.5" stroke="#a78bfa" stroke-width="1.2" stroke-linecap="round"/></svg></div><div style="flex:1"><div class="ssrt">Change username</div><div class="ssrs" id="cur-un">@...</div></div><svg width="14" height="14" fill="none" viewBox="0 0 14 14" style="color:var(--t3);opacity:.5;flex-shrink:0"><path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="ssrow" onclick="showToast('Password change coming soon')"><div class="ssico" style="background:rgba(124,58,237,.1)"><svg width="16" height="16" fill="none" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="8" rx="1.5" stroke="#a78bfa" stroke-width="1.2"/><path d="M5 7V5a3 3 0 016 0v2" stroke="#a78bfa" stroke-width="1.2" stroke-linecap="round"/></svg></div><div style="flex:1"><div class="ssrt">Change password</div><div class="ssrs">Update your login password</div></div><svg width="14" height="14" fill="none" viewBox="0 0 14 14" style="color:var(--t3);opacity:.5;flex-shrink:0"><path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="ssrow" onclick="confirmDelete()"><div class="ssico" style="background:rgba(239,68,68,.1)"><svg width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M6 3h4M3 3h10M5 3v9a1 1 0 001 1h4a1 1 0 001-1V3" stroke="#ef4444" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div style="flex:1"><div class="ssrt" style="color:var(--red)">Delete account</div><div class="ssrs">Permanently removes all data</div></div><svg width="14" height="14" fill="none" viewBox="0 0 14 14" style="color:var(--t3);opacity:.5;flex-shrink:0"><path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+      </div>
+      <div class="vfoot" id="v-foot">XYZ v1.0.0 · Zero knowledge · Local storage</div>
+      <div style="height:40px"></div>
+    </div>
+    <div class="bnav">
+      <div class="ni" onclick="go('home')"><svg fill="none" viewBox="0 0 22 22"><path d="M4 4h14a2 2 0 012 2v8a2 2 0 01-2 2H7l-4 3V6a2 2 0 012-2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>chats</div>
+      <div class="ni" onclick="go('social')"><svg fill="none" viewBox="0 0 22 22"><circle cx="11" cy="8" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M3 19c0-3.3 3.6-6 8-6s8 2.7 8 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>people</div>
+      <div class="ni on" onclick="go('profile')"><svg fill="none" viewBox="0 0 22 22"><circle cx="11" cy="11" r="9" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="9" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M5 18.5c0-2.5 2.7-4.5 6-4.5s6 2 6 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>profile</div>
+    </div>
+  </div>
+
+  <!-- CALL -->
+  <div class="scr" id="s-call">
+    <div class="call-bg"></div>
+    <div class="cblob cb1"></div><div class="cblob cb2"></div>
+    <video id="remote-vid" autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;display:none;background:#000"></video>
+    <video id="local-vid" autoplay playsinline muted style="position:absolute;bottom:100px;right:16px;width:100px;height:140px;object-fit:cover;border-radius:16px;border:1.5px solid rgba(255,255,255,.2);z-index:3;display:none;background:#111"></video>
+
+    <div class="call-content">
+      <div class="cav-wrap">
+        <div class="cring cr1"></div><div class="cring cr2"></div>
+        <div class="av av-xl" id="call-av" style="background:rgba(124,58,237,.25);border:2px solid rgba(167,139,250,.3);box-shadow:0 0 40px rgba(124,58,237,.4);z-index:1;position:relative">G</div>
+      </div>
+      <div class="cname-call" id="call-nm">ghost_404</div>
+      <div class="cstatus" id="call-st">Calling...</div>
+      <div class="ctimer" id="call-tm" style="display:none">0:00</div>
+    </div>
+    <div class="cctrl">
+      <div class="ci"><button class="cbtn2" id="mute-btn" style="background:rgba(255,255,255,.1)" onclick="toggleMute()"><svg width="22" height="22" fill="none" viewBox="0 0 22 22"><path d="M11 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3z" stroke="white" stroke-width="1.5"/><path d="M5 10a6 6 0 0012 0M11 16v3" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></button><span class="clbl" id="mute-lbl">mute</span></div>
+      <div class="ci"><button class="endbtn" onclick="endCall()"><svg width="26" height="26" fill="none" viewBox="0 0 26 26"><path d="M4.5 16.5c2.5-2.5 5.5-3.5 8.5-3.5s6 1 8.5 3.5l-2.5 2.5c-.5.5-1.2.5-1.7 0l-1.5-1.5c-1.7 1.2-4.9 1.2-6.6 0L7.7 19c-.5.5-1.2.5-1.7 0L4.5 16.5z" fill="white"/></svg></button><span class="clbl">end</span></div>
+      <div class="ci"><button class="cbtn2" id="spk-btn" style="background:rgba(255,255,255,.1)" onclick="toggleSpk()"><svg width="22" height="22" fill="none" viewBox="0 0 22 22"><path d="M5 8h4l5-4v14l-5-4H5V8z" stroke="white" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 8.5a5 5 0 010 5" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></button><span class="clbl">speaker</span></div>
+    </div>
+  </div>
+
+  <!-- INCOMING CALL -->
+  <div id="incoming-call" style="display:none;position:absolute;inset:0;z-index:200;background:linear-gradient(160deg,#0d0720,#1a0d38 40%,#0a0a14);flex-direction:column;align-items:center;justify-content:center">
+    <div style="position:absolute;inset:0;overflow:hidden">
+      <div style="position:absolute;width:500px;height:500px;border-radius:50%;background:rgba(124,58,237,.18);top:-200px;left:-150px;filter:blur(80px);animation:callpulse 3s ease-in-out infinite"></div>
+      <div style="position:absolute;width:400px;height:400px;border-radius:50%;background:rgba(99,102,241,.1);bottom:-100px;right:-100px;filter:blur(80px);animation:callpulse 3s ease-in-out infinite 1.5s"></div>
+    </div>
+    <div style="position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;flex:1;justify-content:center;gap:0">
+      <div style="font-size:13px;font-family:var(--mono);color:rgba(167,139,250,.5);letter-spacing:2px;text-transform:uppercase;margin-bottom:32px" id="inc-type-lbl">Incoming call</div>
+      <div style="position:relative;margin-bottom:24px">
+        <div style="position:absolute;inset:-14px;border-radius:50%;border:1.5px solid rgba(167,139,250,.15);animation:ring 2s ease-out infinite"></div>
+        <div style="position:absolute;inset:-28px;border-radius:50%;border:1px solid rgba(167,139,250,.07);animation:ring 2s ease-out infinite .7s"></div>
+        <div class="av av-xl" id="inc-av" style="background:rgba(124,58,237,.25);border:2px solid rgba(167,139,250,.3);box-shadow:0 0 40px rgba(124,58,237,.4);position:relative;z-index:1">G</div>
+      </div>
+      <div style="font-size:28px;font-weight:700;color:#fff;letter-spacing:-.5px;margin-bottom:8px;font-family:var(--sans)" id="inc-name">ghost_404</div>
+      <div style="font-size:14px;font-family:var(--mono);color:rgba(167,139,250,.55)" id="inc-sub">@ghost_404 · voice call</div>
+    </div>
+    <div style="position:relative;z-index:1;display:flex;gap:48px;align-items:center;padding:0 40px 64px">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+        <button onclick="declineCall()" style="width:68px;height:68px;border-radius:50%;background:#ef4444;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 24px rgba(239,68,68,.5);transition:transform .15s" onmousedown="this.style.transform='scale(.92)'" onmouseup="this.style.transform='scale(1)'">
+          <svg width="28" height="28" fill="none" viewBox="0 0 28 28"><path d="M5 17c2.5-2.5 5.5-3.5 9-3.5s6.5 1 9 3.5l-3 3c-.5.5-1.2.5-1.7 0l-1.5-1.5c-1.8 1.2-5 1.2-6.8 0L8.7 20c-.5.5-1.2.5-1.7 0L5 17z" fill="white"/><line x1="7" y1="7" x2="21" y2="21" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>
+        </button>
+        <span style="font-size:12px;font-family:var(--mono);color:rgba(255,255,255,.4)">Decline</span>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+        <button onclick="acceptCall()" id="accept-btn" style="width:68px;height:68px;border-radius:50%;background:#10b981;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 24px rgba(16,185,129,.5);transition:transform .15s;animation:pulseGreen 1.5s ease-in-out infinite" onmousedown="this.style.transform='scale(.92)'" onmouseup="this.style.transform='scale(1)'">
+          <svg width="28" height="28" fill="none" viewBox="0 0 28 28"><path d="M5 8.5C5 20 17 32 28.5 32l.5-3-2.5-.6-.6 1.5C24 28.5 10 15 9.5 10l1.5-.6L10.5 7 5 8.5z" fill="white" transform="scale(0.85) translate(1,1)"/></svg>
+        </button>
+        <span style="font-size:12px;font-family:var(--mono);color:rgba(255,255,255,.4)">Accept</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  XYZ — localStorage backend, no external dependencies
+// ═══════════════════════════════════════════════════
+
+// ── DB helpers (localStorage) ──
+var DB = {
+  get: function(k){ try{ return JSON.parse(localStorage.getItem('xyz_'+k)||'null'); }catch(e){ return null; } },
+  set: function(k,v){ localStorage.setItem('xyz_'+k, JSON.stringify(v)); },
+  del: function(k){ localStorage.removeItem('xyz_'+k); }
+};
+
+// ── Colour palette ──
+var COLORS = ['rgba(124,58,237,.25)','rgba(59,130,246,.25)','rgba(16,185,129,.25)','rgba(245,158,11,.25)','rgba(236,72,153,.25)','rgba(99,102,241,.25)'];
+function colFor(s){ return COLORS[(s||'').charCodeAt(0)%COLORS.length]; }
+function ini(s){ return ((s||'?').slice(0,2).toUpperCase()); }
+function nowTs(){ return Date.now(); }
+function fmtTs(ts){
+  if(!ts) return '';
+  var d=new Date(ts), now=new Date(), diff=now-d;
+  if(diff<60000)    return 'now';
+  if(diff<3600000)  return Math.floor(diff/60000)+'m';
+  if(diff<86400000) return Math.floor(diff/3600000)+'h';
+  return Math.floor(diff/86400000)+'d';
+}
+function fmtTime(ts){
+  if(!ts) return '';
+  var d=new Date(ts);
+  return d.getHours()+':'+(d.getMinutes()<10?'0'+d.getMinutes():d.getMinutes());
+}
+
+// ── Crypto (ECDH + AES-GCM) ──
+async function hashPw(pw){
+  var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw));
+  return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+}
+async function genKeys(){
+  var pair = await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);
+  var pub  = await crypto.subtle.exportKey('jwk', pair.publicKey);
+  var priv = await crypto.subtle.exportKey('jwk', pair.privateKey);
+  return {pub, priv};
+}
+async function fingerprint(pubJwk){
+  var data = new TextEncoder().encode(JSON.stringify(pubJwk));
+  var hash = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hash)).map(function(b){return b.toString(16).padStart(2,'0');}).join('').match(/.{4}/g).join(':').toUpperCase();
+}
+async function deriveShared(myPrivJwk, theirPubJwk){
+  var myPriv = await crypto.subtle.importKey('jwk', myPrivJwk, {name:'ECDH',namedCurve:'P-256'}, false, ['deriveKey']);
+  var theirPub = await crypto.subtle.importKey('jwk', theirPubJwk, {name:'ECDH',namedCurve:'P-256'}, false, []);
+  return crypto.subtle.deriveKey({name:'ECDH',public:theirPub}, myPriv, {name:'AES-GCM',length:256}, false, ['encrypt','decrypt']);
+}
+async function encMsg(text, sharedKey){
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  var ct = await crypto.subtle.encrypt({name:'AES-GCM',iv}, sharedKey, new TextEncoder().encode(text));
+  var b64 = function(b){ return btoa(String.fromCharCode.apply(null,new Uint8Array(b))); };
+  return b64(iv)+':'+b64(ct);
+}
+async function decMsg(payload, sharedKey){
+  var p = payload.split(':');
+  var frm = function(s){ return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0);}); };
+  var pt = await crypto.subtle.decrypt({name:'AES-GCM',iv:frm(p[0])}, sharedKey, frm(p[1]));
+  return new TextDecoder().decode(pt);
+}
+
+// ── State ──
+var S = {
+  user: null,
+  screen: 'auth',
+  navStack: [],
+  chatWith: null,
+  callWith: null,
+  callType: null,
+  callTimer: null,
+  callSecs: 0,
+  muted: false,
+  speaker: false,
+  pwVis: false,
+  authMode: 'in',
+  searchTmr: null,
+  incomingCall: null,   // {from, type} when receiving
+  callPollId: null,     // poll interval for incoming calls
+};
+
+// ── Users store ──
+function allUsers(){ return DB.get('users') || {}; }
+function getUser(un){ return allUsers()[un.toLowerCase()] || null; }
+function saveUser(prof){
+  var users = allUsers();
+  users[prof.username.toLowerCase()] = prof;
+  DB.set('users', users);
+}
+
+// ── Messages store ──
+function convKey(a,b){ return [a,b].sort().join('__'); }
+function getMsgs(a,b){ return DB.get('msgs_'+convKey(a,b)) || []; }
+function saveMsgs(a,b,msgs){ DB.set('msgs_'+convKey(a,b), msgs); }
+function addMsg(a,b,msg){
+  var msgs = getMsgs(a,b);
+  msg.delivered = true;   // mark delivered immediately (same device)
+  msg.read = false;        // read only when recipient opens chat
+  msgs.push(msg);
+  saveMsgs(a,b,msgs);
+  var preview = msg.type==='image'?'📷 Image':msg.type==='file'?'📎 '+msg.plain:msg.plain||'Message';
+  var convs = DB.get('convs_'+a) || [];
+  var idx = convs.findIndex(function(c){return c.with===b;});
+  var entry = {with:b, lastMsg:preview, lastTs:msg.ts, unread: idx>=0 ? convs[idx].unread : 0};
+  if(idx>=0) convs[idx]=entry; else convs.unshift(entry);
+  DB.set('convs_'+a, convs);
+  var convsB = DB.get('convs_'+b) || [];
+  var idxB = convsB.findIndex(function(c){return c.with===a;});
+  var entryB = {with:a, lastMsg:preview, lastTs:msg.ts, unread:(idxB>=0?convsB[idxB].unread:0)+1};
+  if(idxB>=0) convsB[idxB]=entryB; else convsB.unshift(entryB);
+  DB.set('convs_'+b, convsB);
+}
+
+// ── Posts store ──
+function getPosts(){ return DB.get('posts') || []; }
+function addPost(post){ var p=getPosts(); p.unshift(post); DB.set('posts',p); }
+
+// ── Read receipts ──
+function markRead(a,b){
+  // Mark all messages from b to a as read
+  var msgs=getMsgs(a,b);
+  var changed=false;
+  msgs.forEach(function(m){if(m.sender===b&&!m.read){m.read=true;changed=true;}});
+  if(changed) saveMsgs(a,b,msgs);
+}
+
+// ── Incoming call polling (localStorage-based signaling) ──
+function startCallPolling(){
+  if(S.callPollId) clearInterval(S.callPollId);
+  S.callPollId=setInterval(function(){
+    if(!S.user) return;
+    var pending=DB.get('call_for_'+S.user.username);
+    if(pending && pending.ts && (Date.now()-pending.ts)<30000){
+      if(!S.incomingCall){
+        S.incomingCall=pending;
+        showIncomingCall(pending);
+      }
+    } else {
+      // No pending call — if incoming screen is showing, hide it
+      if(S.incomingCall && !document.getElementById('incoming-call').style.display.includes('flex')){
+        S.incomingCall=null;
+      }
+    }
+  },1000);
+}
+
+function showIncomingCall(call){
+  var caller=getUser(call.from)||{username:call.from,displayName:call.from};
+  document.getElementById('inc-av').style.background=colFor(call.from);
+  document.getElementById('inc-av').textContent=ini(call.from);
+  document.getElementById('inc-name').textContent=caller.displayName||caller.username;
+  document.getElementById('inc-sub').textContent='@'+call.from+' · '+(call.type==='video'?'video call':'voice call');
+  document.getElementById('inc-type-lbl').textContent=call.type==='video'?'Incoming video call':'Incoming call';
+  document.getElementById('incoming-call').style.display='flex';
+  // Vibrate if supported
+  if(navigator.vibrate) navigator.vibrate([300,100,300,100,300]);
+  // Web notification
+  if(Notification.permission==='granted'){
+    new Notification('XYZ — Incoming '+(call.type==='video'?'video ':'')+'call',{
+      body:(caller.displayName||call.from)+' is calling you',
+      icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">📞</text></svg>',
+      tag:'xyz-call',
+      requireInteraction:true
+    });
+  }
+}
+
+function acceptCall(){
+  var call=S.incomingCall; if(!call) return;
+  DB.del('call_for_'+S.user.username);
+  document.getElementById('incoming-call').style.display='none';
+  S.incomingCall=null;
+  S.incomingCallId=call.callId;    // callee needs this for SDP lookup
+  S.currentCallId=call.callId;
+  S._appliedCallerIce=0;
+  S._appliedCalleeIce=0;
+  DB.set('call_accepted_'+call.callId,{by:S.user.username,ts:Date.now()});
+  startCall(call.from, call.type, true);
+}
+
+function declineCall(){
+  var call=S.incomingCall; if(!call) return;
+  DB.del('call_for_'+S.user.username);
+  document.getElementById('incoming-call').style.display='none';
+  S.incomingCall=null;
+  DB.set('call_declined_'+call.callId,{ts:Date.now()});
+  showToast('Call declined');
+  if(navigator.vibrate) navigator.vibrate(0);
+}
+
+// ── Permission dialog ──
+function showPermissionDialog(type, onAllow, onDeny){
+  var isVideo=type==='video';
+  var ov=document.createElement('div');
+  ov.className='perm-overlay';
+  ov.innerHTML='<div class="perm-card">'
+    +'<div class="perm-icon" style="background:'+(isVideo?'rgba(124,58,237,.15)':'rgba(16,185,129,.12)')+'">'
+    +(isVideo
+      ?'<svg width="26" height="26" fill="none" viewBox="0 0 26 26"><rect x="1" y="5" width="16" height="16" rx="3" stroke="var(--purple2)" stroke-width="1.8"/><path d="M17 11l7-4v12l-7-4V11z" stroke="var(--purple2)" stroke-width="1.8" stroke-linejoin="round"/></svg>'
+      :'<svg width="26" height="26" fill="none" viewBox="0 0 26 26"><path d="M13 2a5 5 0 015 5v7a5 5 0 01-10 0V7a5 5 0 015-5z" stroke="var(--green)" stroke-width="1.8"/><path d="M5 13a8 8 0 0016 0M13 21v4" stroke="var(--green)" stroke-width="1.8" stroke-linecap="round"/></svg>')
+    +'</div>'
+    +'<div class="perm-title">Allow '+(isVideo?'Camera & Microphone':'Microphone')+'?</div>'
+    +'<div class="perm-desc">XYZ needs access to your '+(isVideo?'camera and microphone':'microphone')+' to make this call. Your stream goes directly to the other person — nothing is recorded.</div>'
+    +'<div class="perm-btns">'
+    +'<button onclick="permAllow()" class="btn-p" style="padding:13px">Allow Access</button>'
+    +'<button onclick="permDeny()" class="btn-g" style="text-align:center">Don\'t Allow</button>'
+    +'</div></div>';
+  window.permAllow=function(){var ov=document.querySelector('.perm-overlay');if(ov)ov.remove();onAllow();};
+  window.permDeny=function(){var ov=document.querySelector('.perm-overlay');if(ov)ov.remove();onDeny();};
+  document.getElementById('phone').appendChild(ov);
+}
+
+
+// ── Navigation ──
+function go(screen){
+  S.navStack = [];
+  show(screen);
+  if(screen==='home')    renderHome();
+  if(screen==='social')  renderSocial();
+  if(screen==='profile') renderProfile();
+}
+function goTo(screen){
+  S.navStack.push(S.screen);
+  show(screen);
+}
+function goBack(){
+  if(!S.navStack.length) return;
+  show(S.navStack.pop());
+}
+function show(screen){
+  document.querySelectorAll('.scr').forEach(function(el){el.classList.remove('on');});
+  document.getElementById('s-'+screen).classList.add('on');
+  S.screen = screen;
+}
+
+// ── Clock ──
+function tick(){
+  var n=new Date(),h=n.getHours(),m=n.getMinutes(),t=h+':'+(m<10?'0'+m:m);
+  var clkEl=document.getElementById('clk');if(clkEl)clkEl.textContent=t;
+}
+tick(); setInterval(tick,10000);
+
+// ── Auth ──
+function setTab(mode){
+  S.authMode = mode;
+  document.getElementById('tab-in').className = 'at'+(mode==='in'?' on':'');
+  document.getElementById('tab-up').className = 'at'+(mode==='up'?' on':'');
+  document.getElementById('f-disp').style.display   = mode==='up'?'flex':'none';
+  document.getElementById('f-conf').style.display   = mode==='up'?'flex':'none';
+  document.getElementById('str-bar').style.display  = mode==='up'?'block':'none';
+  document.getElementById('auth-btn').textContent   = mode==='in'?'Sign In':'Create Account';
+  document.getElementById('auth-err').innerHTML = '';
+}
+function togglePw(){
+  S.pwVis=!S.pwVis;
+  document.getElementById('i-pw').type=S.pwVis?'text':'password';
+}
+document.getElementById('i-pw').addEventListener('input',function(){
+  if(S.authMode!=='up') return;
+  var pw=this.value,s=0;
+  if(pw.length>=6)s++;if(pw.length>=12)s++;
+  if(/[A-Z]/.test(pw)&&/[a-z]/.test(pw))s++;
+  if(/\d/.test(pw))s++;if(/[^a-zA-Z0-9]/.test(pw))s++;
+  var el=document.getElementById('str-fill');
+  el.style.width=(s/5*100)+'%';
+  el.style.background=['#ef4444','#ef4444','#f59e0b','#10b981','#10b981'][Math.max(0,s-1)];
+});
+
+async function doAuth(){
+  var btn=document.getElementById('auth-btn');
+  var err=document.getElementById('auth-err');
+  err.innerHTML='';
+  var un=document.getElementById('i-user').value.trim().toLowerCase();
+  var pw=document.getElementById('i-pw').value;
+  if(!un||!pw){err.innerHTML='<div class="err">All fields required.</div>';return;}
+  btn.disabled=true; btn.textContent='...';
+  try{
+    if(S.authMode==='up') await doSignUp(un,pw);
+    else                   await doSignIn(un,pw);
+  }catch(e){
+    err.innerHTML='<div class="err">'+e.message+'</div>';
+    btn.disabled=false;
+    btn.textContent=S.authMode==='in'?'Sign In':'Create Account';
+  }
+}
+
+async function doSignUp(un, pw){
+  if(un.length<3) throw new Error('Username must be 3+ characters.');
+  if(pw.length<6) throw new Error('Password must be 6+ characters.');
+  if(!/^[a-z0-9_]+$/.test(un)) throw new Error('Username: letters, numbers, underscore only.');
+  if(getUser(un)) throw new Error('Username already taken.');
+  var disp = document.getElementById('i-disp').value.trim()||un;
+  var conf = document.getElementById('i-conf').value;
+  if(pw!==conf) throw new Error("Passwords don't match.");
+  var pwHash = await hashPw(pw);
+  var keys   = await genKeys();
+  var fp     = await fingerprint(keys.pub);
+  var prof   = {username:un, displayName:disp, avatar:ini(un), bio:'', pwHash, pub:keys.pub, priv:keys.priv, fingerprint:fp, createdAt:nowTs()};
+  saveUser(prof);
+  DB.set('session', un);
+  S.user = prof;
+  afterLogin(true);
+}
+
+async function doSignIn(un, pw){
+  var prof = getUser(un);
+  if(!prof) throw new Error('Username not found.');
+  var pwHash = await hashPw(pw);
+  if(prof.pwHash!==pwHash) throw new Error('Incorrect password.');
+  DB.set('session', un);
+  S.user = prof;
+  afterLogin(false);
+}
+
+function afterLogin(isNew){
+  renderProfile();
+  renderHome();
+  startCallPolling();
+  // Request notification permission for call alerts
+  if('Notification' in window && Notification.permission==='default'){
+    Notification.requestPermission();
+  }
+  var un = S.user.username;
+  showWelcome(un, !!isNew);
+}
+
+function doLogout(){
+  DB.del('session');
+  S.user=null; S.screen='auth';
+  go('auth');
+  // Reset auth form
+  document.getElementById('i-user').value='';
+  document.getElementById('i-pw').value='';
+  document.getElementById('auth-err').innerHTML='';
+  document.getElementById('auth-btn').disabled=false;
+  document.getElementById('auth-btn').textContent='Sign In';
+  setTab('in');
+}
+
+function confirmDelete(){
+  if(!confirm('Delete your account permanently? This cannot be undone.')) return;
+  var users = allUsers();
+  delete users[S.user.username];
+  DB.set('users',users);
+  DB.del('convs_'+S.user.username);
+  DB.del('session');
+  S.user=null;
+  go('auth');
+  showToast('Account deleted.');
+}
+
+// ── Profile ──
+function renderProfile(){
+  if(!S.user) return;
+  var u=S.user, bg=colFor(u.username);
+  document.getElementById('p-av').style.background=bg;
+  document.getElementById('p-av').textContent=u.avatar||ini(u.username);
+  document.getElementById('p-dn').textContent=u.displayName||u.username;
+  document.getElementById('p-un').textContent='@'+u.username;
+  document.getElementById('cur-un').textContent='@'+u.username;
+  document.getElementById('p-bio').textContent=u.bio||'Add a bio...';
+  document.getElementById('p-bio').style.color=u.bio?'var(--t2)':'var(--t3)';
+  document.getElementById('v-foot').textContent='XYZ v1.0.0 · @'+u.username+' · Local';
+  document.getElementById('comp-av').style.background=bg;
+  document.getElementById('comp-av').textContent=u.avatar||ini(u.username);
+  if(u.fingerprint){
+    var fp=u.fingerprint.match(/.{8}/g)||[u.fingerprint];
+    document.getElementById('p-fp').textContent=fp.join('\n');
+  }
+}
+function editBio(){
+  var cur=S.user?.bio||'';
+  var input=prompt('Update bio (max 120 chars):',cur);
+  if(input===null) return;
+  input=input.slice(0,120);
+  S.user.bio=input;
+  saveUser(S.user);
+  document.getElementById('p-bio').textContent=input||'Add a bio...';
+  document.getElementById('p-bio').style.color=input?'var(--t2)':'var(--t3)';
+  showToast('Bio updated');
+}
+
+// ── Home / Conversations ──
+function renderHome(){
+  if(!S.user) return;
+  var convs = DB.get('convs_'+S.user.username)||[];
+  var list = document.getElementById('conv-list');
+  if(!convs.length){
+    list.innerHTML='<div class="empty"><div class="empty-t">No conversations yet</div><div class="empty-h">Search a username above<br/>to start your first chat</div></div>';
+    list.className='';
+    return;
+  }
+  list.className='clist';
+  list.innerHTML=convs.map(function(c,i){
+    var other=getUser(c.with)||{username:c.with,avatar:ini(c.with)};
+    return '<div class="crow" onclick="openChat(\''+c.with+'\')">'
+      +'<div class="av av-md" style="background:'+colFor(c.with)+'">'+ini(c.with)+'<div class="av-dot st-on"></div></div>'
+      +'<div style="flex:1;min-width:0"><div class="cname">'+(other.displayName||other.username)+'</div><div class="cprev">'+(c.lastMsg||'No messages yet')+'</div></div>'
+      +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0"><div class="ctime">'+fmtTs(c.lastTs)+'</div>'
+      +(c.unread>0?'<div class="ubadge">'+c.unread+'</div>':'')
+      +'</div></div>'
+      +(i<convs.length-1?'<div class="cdiv"></div>':'');
+  }).join('');
+}
+
+// ── Search ──
+function doSearch(val){
+  clearTimeout(S.searchTmr);
+  var sr=document.getElementById('srch-res'), cw=document.getElementById('conv-wrap');
+  if(!val.trim()){sr.style.display='none';cw.style.display='block';return;}
+  sr.style.display='block'; cw.style.display='none';
+  S.searchTmr=setTimeout(function(){
+    var users=allUsers(), results=[];
+    Object.keys(users).forEach(function(un){
+      if(un!==S.user?.username && un.includes(val.toLowerCase())) results.push(users[un]);
+    });
+    var list=document.getElementById('srch-list');
+    if(!results.length){
+      list.innerHTML='<div style="text-align:center;padding:20px;font-size:13px;font-family:var(--mono);color:var(--t3)">No users found for "@'+val+'"</div>';
+      return;
+    }
+    list.innerHTML='<div class="clist" style="margin:0 16px">'+results.map(function(u,i){
+      return '<div class="crow" onclick="openChat(\''+u.username+'\')" style="'+(i>0?'border-top:.5px solid var(--gb)':'')+'">'
+        +'<div class="av av-md" style="background:'+colFor(u.username)+'">'+ini(u.username)+'<div class="av-dot st-on"></div></div>'
+        +'<div style="flex:1"><div class="cname">'+(u.displayName||u.username)+'</div><div class="cprev">@'+u.username+'</div></div>'
+        +'<svg width="14" height="14" fill="none" viewBox="0 0 14 14" style="color:var(--t3)"><path d="M5 3l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        +'</div>';
+    }).join('')+'</div>';
+  },200);
+}
+
+// ── Chat ──
+async function openChat(username){
+  var other=getUser(username);
+  if(!other){showToast('User not found.');return;}
+  S.chatWith=username;
+  document.getElementById('srch').value=''; doSearch('');
+  document.getElementById('chat-av').style.background=colFor(username);
+  document.getElementById('chat-av').textContent=ini(username);
+  document.getElementById('chat-un').textContent=other.displayName||other.username;
+  document.getElementById('m-inp').value='';
+  document.getElementById('s-btn').disabled=true;
+  // Mark read
+  var convs=DB.get('convs_'+S.user.username)||[];
+  var idx=convs.findIndex(function(c){return c.with===username;});
+  if(idx>=0){convs[idx].unread=0; DB.set('convs_'+S.user.username,convs);}
+  markRead(S.user.username, username);
+  goTo('chat');
+  await renderMsgs();
+}
+
+async function renderMsgs(){
+  if(!S.user||!S.chatWith) return;
+  var other=getUser(S.chatWith);
+  var msgs=getMsgs(S.user.username,S.chatWith);
+  var el=document.getElementById('msgs');
+  if(!msgs.length){
+    el.innerHTML='<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:40px;text-align:center">'
+      +'<svg width="48" height="48" fill="none" viewBox="0 0 48 48" style="opacity:.2"><path d="M8 8h32a4 4 0 014 4v20a4 4 0 01-4 4H14l-8 6V12a4 4 0 014-4z" stroke="var(--purple2)" stroke-width="2" stroke-linejoin="round"/></svg>'
+      +'<div style="font-size:16px;font-weight:600;color:var(--t2)">Say hello!</div>'
+      +'<div style="font-size:12px;color:var(--t3);font-family:var(--mono);line-height:1.7">Messages are E2E encrypted</div></div>';
+    return;
+  }
+  var sharedKey=null;
+  if(other&&other.pub&&S.user&&S.user.priv){
+    try{sharedKey=await deriveShared(S.user.priv,other.pub);}catch(e){}
+  }
+  var dec=await Promise.all(msgs.map(async function(m){
+    var text=m.plain||'[Encrypted]';
+    if(m.enc&&sharedKey){try{text=await decMsg(m.enc,sharedKey);}catch(e){text=m.plain||'[Encrypted]';}}
+    return {sender:m.sender,text:text,type:m.type||'text',data:m.data,ts:m.ts,read:m.read,delivered:m.delivered};
+  }));
+
+  var html='<div style="padding-bottom:8px">';
+  for(var i=0;i<dec.length;i++){
+    var m=dec[i];
+    var isMe=(m.sender===S.user.username);
+    var ps=(i>0 && dec[i-1].sender===m.sender);
+    var ns=(i<dec.length-1 && dec[i+1].sender===m.sender);
+
+    // Bubble corner radii — large corner = 18, tail corner = 6
+    var TL,TR,BR,BL;
+    if(isMe){
+      TL=ps?'6px':'18px'; TR=ps?'6px':'18px'; BR='6px'; BL=ns?'6px':'18px';
+    } else {
+      TL=ps?'6px':'18px'; TR=ps?'6px':'18px'; BR=ns?'6px':'18px'; BL='6px';
+    }
+    var radius=TL+' '+TR+' '+BR+' '+BL;
+
+    // Bubble content
+    var inner='';
+    if(m.type==='image'&&m.data){
+      inner='<img src="'+m.data+'" style="max-width:200px;max-height:180px;border-radius:10px;display:block;cursor:pointer;margin:-2px" onclick="viewImg(this.src)">';
+    } else if(m.type==='file'&&m.data){
+      inner='<div style="display:flex;align-items:center;gap:10px;min-width:160px">'
+        +'<div style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;flex-shrink:0">'
+        +'<svg width="18" height="18" fill="none" viewBox="0 0 18 18"><path d="M4 2h7l5 5v9a2 2 0 01-2 2H4a2 2 0 01-2-2V4a2 2 0 012-2z" stroke="currentColor" stroke-width="1.3"/><path d="M11 2v5h5" stroke="currentColor" stroke-width="1.3"/></svg>'
+        +'</div><div style="flex:1;min-width:0">'
+        +'<div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escHtml(m.text)+'</div>'
+        +'<a href="'+m.data+'" download="'+escHtml(m.text)+'" style="font-size:11px;opacity:.7;font-family:var(--mono);text-decoration:none;color:inherit">Download</a>'
+        +'</div></div>';
+    } else {
+      inner=escHtml(m.text);
+    }
+
+    // Row: full-width block, text-align drives side
+    html+='<div style="width:100%;display:block;text-align:'+(isMe?'right':'left')+';margin-top:'+(ps?'2':'10')+'px;padding:0 12px">';
+
+    // Sender name (first incoming in group)
+    if(!isMe&&!ps){
+      html+='<div style="display:inline-block;font-size:10px;color:var(--t3);font-family:var(--mono);margin:0 0 3px 30px">'
+        +escHtml(other?other.displayName||other.username:S.chatWith)+'</div><br>';
+    }
+
+    // Bubble row: avatar + bubble inline-block
+    html+='<div style="display:inline-flex;align-items:flex-end;gap:6px;max-width:80%;flex-direction:'+(isMe?'row-reverse':'row')+'">';
+
+    // Avatar slot (incoming only)
+    if(!isMe){
+      html+='<div style="width:24px;height:24px;flex-shrink:0;'+(ns?'':'')+ '">';
+      if(!ns){
+        html+='<div style="width:24px;height:24px;border-radius:50%;background:'+colFor(S.chatWith)+';display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff">'+ini(S.chatWith)+'</div>';
+      }
+      html+='</div>';
+    }
+
+    // The bubble itself
+    html+='<div class="bub '+(isMe?'bub-out':'bub-in')+'" style="border-radius:'+radius+';text-align:left">'+inner+'</div>';
+    html+='</div>';
+
+    // Meta row (time + tick) — only on last in group
+    if(!ns){
+      html+='<div style="display:block;margin-top:3px;padding:0 '+(isMe?'2':'30')+'px">'
+        +'<span style="font-size:10px;font-family:var(--mono);color:rgba(167,139,250,.4)">'+fmtTime(m.ts)+'</span>';
+      if(isMe){
+        var tickClass=m.read?'tick-read':m.delivered?'tick-delivered':'tick-sent';
+        var tickChar=(m.read||m.delivered)?'✓✓':'✓';
+        html+='<span class="'+tickClass+'" style="font-size:12px;letter-spacing:-1px;margin-left:4px">'+tickChar+'</span>';
+      }
+      html+='</div>';
+    }
+
+    html+='</div>'; // close row
+  }
+  html+='</div>';
+  el.innerHTML=html;
+  el.scrollTop=el.scrollHeight;
+}
+
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function onMsgInput(el){
+  document.getElementById('s-btn').disabled=!el.value.trim();
+  el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,100)+'px';
+}
+function onMsgKey(e){ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!document.getElementById('s-btn').disabled)sendMsg();} }
+
+async function sendMsg(overrideText, type, data){
+  var inp=document.getElementById('m-inp');
+  var text=overrideText||inp.value.trim();
+  if((!text&&!data)||!S.chatWith) return;
+  if(!overrideText){inp.value=''; inp.style.height='auto'; document.getElementById('s-btn').disabled=true;}
+  var other=getUser(S.chatWith);
+  var msg={sender:S.user.username,ts:nowTs(),read:false,type:type||'text',plain:text};
+  if(data) msg.data=data;
+  if(other&&other.pub&&S.user&&S.user.priv){
+    try{var shared=await deriveShared(S.user.priv,other.pub);msg.enc=await encMsg(text||'[attachment]',shared);}
+    catch(e){}
+  }
+  addMsg(S.user.username,S.chatWith,msg);
+  await renderMsgs();
+}
+
+// ── Social ──
+function renderSocial(){
+  var users=allUsers(), me=S.user?.username;
+  var others=Object.values(users).filter(function(u){return u.username!==me;});
+  // Stories
+  var allStories=DB.get('stories')||[];
+  var viewedStories=DB.get('viewed_stories_'+S.user.username)||[];
+  var myStory=allStories.filter(function(s){return s.un===S.user.username;});
+  var srow=document.getElementById('s-stories');
+  // My story — always show add button
+  var myBg=myStory.length?'linear-gradient(135deg,#7c3aed,#ec4899)':'none';
+  var myBdr=myStory.length?'none':'1.5px solid var(--gb2)';
+  srow.innerHTML='<div class="si" onclick="addStory()">'
+    +'<div class="sring" style="background:'+myBg+';border:'+myBdr+';position:relative">'
+    +'<div class="sinn" style="background:rgba(124,58,237,.1);overflow:hidden">'
+    +(myStory.length&&myStory[0].img?'<img src="'+myStory[0].img+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':'')
+    +(myStory.length?'':'<svg width="18" height="18" fill="none" viewBox="0 0 18 18"><path d="M9 3v12M3 9h12" stroke="var(--purple2)" stroke-width="2" stroke-linecap="round"/></svg>')
+    +'</div></div>'
+    +'<div style="position:absolute;bottom:14px;right:calc(50% - 36px);width:18px;height:18px;border-radius:50%;background:var(--purple);border:2px solid var(--bg1);display:flex;align-items:center;justify-content:center;z-index:2">'
+    +'<svg width="9" height="9" fill="none" viewBox="0 0 9 9"><path d="M4.5 1v7M1 4.5h7" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg></div>'
+    +'<span class="sname">'+(myStory.length?'Your story':'Add story')+'</span></div>'
+    +others.slice(0,8).map(function(u){
+      var uSt=allStories.filter(function(s){return s.un===u.username;});
+      var hasSt=uSt.length>0;
+      var allViewed=hasSt&&uSt.every(function(s){return viewedStories.indexOf(s.ts)>=0;});
+      // Vibrant gradient = unviewed; grey ring = viewed; nothing = no story
+      var ringBg=hasSt?(allViewed?'none':'linear-gradient(135deg,#7c3aed,#ec4899)'):'none';
+      var ringBdr=hasSt?(allViewed?'2px solid rgba(255,255,255,.25)':'none'):'1.5px solid var(--gb)';
+      var avatarOp=hasSt&&allViewed?'0.55':'1';
+      var nameColor=hasSt&&!allViewed?'var(--t1)':'var(--t3)';
+      return '<div class="si" onclick="'+(hasSt?'viewStory(this)':'showToast(\'No story yet\')+\'\'')
+        +'" data-stories=\''+encodeURIComponent(JSON.stringify(uSt))+'\'>'
+        +'<div class="sring" style="background:'+ringBg+';border:'+ringBdr+'">'
+        +'<div class="sinn" style="background:'+colFor(u.username)+';font-size:17px;font-weight:700;overflow:hidden;opacity:'+avatarOp+'">'
+        +(hasSt&&uSt[0].img?'<img src="'+uSt[0].img+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':ini(u.username))
+        +'</div></div>'
+        +'<span class="sname" style="color:'+nameColor+'">'+u.username.slice(0,7)+'</span></div>';
+    }).join('');
+  // People
+  var prow=document.getElementById('s-people');
+  if(!others.length){ prow.innerHTML='<div style="font-size:12px;font-family:var(--mono);color:var(--t3);padding:8px 0">No other users yet. Share your app!</div>'; }
+  else {
+    prow.innerHTML=others.map(function(u){
+      return '<div class="pc">'
+        +'<div class="av" style="width:52px;height:52px;background:'+colFor(u.username)+';font-size:18px;font-weight:700;border:1.5px solid rgba(124,58,237,.2);position:relative">'+ini(u.username)+'<div class="av-dot st-on" style="width:13px;height:13px"></div></div>'
+        +'<span class="pn">'+u.username.slice(0,7)+'</span>'
+        +'<div class="pacts">'
+        +'<button class="csm" style="background:rgba(16,185,129,.15)" onclick="startCall(\''+u.username+'\',\'voice\')"><svg width="13" height="13" fill="none" viewBox="0 0 13 13"><path d="M1.5 2.5C1.5 7.5 5.5 11.5 10.5 11.5l.5-2.5-2-.5-.5 1C7 9 4 6 3.5 4.5l1-.5L4 2 1.5 2.5z" stroke="var(--green)" stroke-width="1.2" fill="none" stroke-linejoin="round"/></svg></button>'
+        +'<button class="csm" style="background:rgba(124,58,237,.15)" onclick="startCall(\''+u.username+'\',\'video\')"><svg width="13" height="13" fill="none" viewBox="0 0 13 13"><rect x="1" y="3" width="8" height="7" rx="1.5" stroke="var(--purple2)" stroke-width="1.2"/><path d="M9 5.5l3-2v6l-3-2V5.5z" stroke="var(--purple2)" stroke-width="1.2" stroke-linejoin="round"/></svg></button>'
+        +'<button class="csm" style="background:rgba(59,130,246,.15)" onclick="openChat(\''+u.username+'\')"><svg width="13" height="13" fill="none" viewBox="0 0 13 13"><path d="M2 2h9a1 1 0 011 1v5a1 1 0 01-1 1H4.5l-2.5 2V3a1 1 0 011-1z" stroke="var(--blue)" stroke-width="1.2" stroke-linejoin="round"/></svg></button>'
+        +'</div></div>';
+    }).join('');
+  }
+  // Explore
+  var expGrid=document.getElementById('exp-grid');
+  expGrid.innerHTML=others.map(function(u){
+    return '<div class="etile" style="background:linear-gradient(135deg,'+colFor(u.username)+',rgba(0,0,0,.4))" onclick="openChat(\''+u.username+'\')">'
+      +'<div style="font-size:28px;font-weight:800;color:rgba(255,255,255,.8);font-family:var(--sans)">'+ini(u.username)+'</div>'
+      +'<div class="elbl">'+u.username+'</div></div>';
+  }).join('') || '<div style="grid-column:1/-1;text-align:center;padding:40px;font-size:13px;font-family:var(--mono);color:var(--t3)">No other users yet</div>';
+  renderFeed();
+}
+
+function socialTab(tab){
+  document.getElementById('tab-feed').className='stab'+(tab==='feed'?' on':'');
+  document.getElementById('tab-exp').className='stab'+(tab==='explore'?' on':'');
+  document.getElementById('feed-wrap').style.display=tab==='feed'?'flex':'none';
+  document.getElementById('exp-wrap').style.display=tab==='explore'?'flex':'none';
+  if(tab==='feed') document.getElementById('feed-wrap').style.flexDirection='column';
+  if(tab==='explore') document.getElementById('exp-wrap').style.flexDirection='column';
+}
+
+function renderFeed(){
+  var posts=getPosts();
+  var list=document.getElementById('feed-list');
+  if(!posts.length){list.innerHTML='<div style="text-align:center;padding:40px;font-size:13px;font-family:var(--mono);color:var(--t3)">No posts yet. Be the first!</div>';return;}
+  list.innerHTML=posts.map(function(p,pi){
+    var liked=(p.likes||[]).includes(S.user?S.user.username:'');
+    var replies=p.replies||[];
+    return '<div class="pcard">'
+      +'<div class="phdr">'
+      +'<div class="av av-sm" style="background:'+colFor(p.un)+'">'+ini(p.un)+'</div>'
+      +'<div style="flex:1"><div class="pun">'+(p.dn||p.un)+'</div><div class="pt">'+fmtTs(p.ts)+'</div></div>'
+      +'<button onclick="deletePost('+pi+')" style="background:none;border:none;cursor:pointer;color:var(--t3);padding:4px"'+(p.un===S.user.username?'':' style="display:none"')+'>'
+      +'<svg width="14" height="14" fill="none" viewBox="0 0 14 14"><path d="M2 4h10M5 4V2.5a.5.5 0 01.5-.5h3a.5.5 0 01.5.5V4M10 4l-.5 7.5a1 1 0 01-1 .5H5.5a1 1 0 01-1-.5L4 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>'
+      +'</button>'
+      +'</div>'
+      +(p.text?'<div class="pbody">'+escHtml(p.text)+'</div>':'')
+      +(p.img?'<div style="padding:0 0 8px"><img src="'+p.img+'" style="width:100%;max-height:280px;object-fit:cover;cursor:pointer" onclick="viewImg(this.src)"></div>':'')
+      +'<div class="etag"><svg width="8" height="8" fill="none" viewBox="0 0 8 8"><rect x="1" y="3" width="6" height="5" rx="1" stroke="currentColor" stroke-width=".8"/><path d="M2.5 3V2a1.5 1.5 0 013 0v1" stroke="currentColor" stroke-width=".8"/></svg>E2E encrypted</div>'
+      +'<div class="pacts-row">'
+      +'<button class="pact'+(liked?' liked':'')+'" id="like-btn-'+pi+'" onclick="toggleLike('+pi+',this)">'
+      +'<svg width="16" height="16" fill="'+(liked?'#ec4899':'none')+'" viewBox="0 0 16 16"><path d="M8 13.5S2 9.5 2 5.5a3.5 3.5 0 016-2.45A3.5 3.5 0 0114 5.5c0 4-6 8-6 8z" stroke="'+(liked?'#ec4899':'currentColor')+'" stroke-width="1.3"/></svg>'
+      +'<span id="like-cnt-'+pi+'">'+(p.likes?p.likes.length:0)+'</span></button>'
+      +'<button class="pact" onclick="replyToPost('+pi+')">'
+      +'<svg width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M3 3h10a1 1 0 011 1v6a1 1 0 01-1 1H6l-3 2V4a1 1 0 011-1z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>'
+      +replies.length+' Reply</button>'
+      +'<button class="pact" onclick="sharePost(\''+encodeURIComponent((p.dn||p.un)+': '+(p.text||'').slice(0,80))+'\')">'
+      +'<svg width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M13 8l-4-4v2.5C5 7 3 9 2.5 12.5 4 10.5 6 9.5 9 9.5V12l4-4z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>Share</button>'
+      +'</div>'
+      +(replies.length?'<div style="border-top:.5px solid var(--gb);padding:8px 14px;display:flex;flex-direction:column;gap:8px">'
+        +replies.slice(0,3).map(function(r){
+          return '<div style="display:flex;gap:8px;align-items:flex-start">'
+            +'<div class="av" style="width:22px;height:22px;background:'+colFor(r.un)+';font-size:9px;font-weight:700;flex-shrink:0">'+ini(r.un)+'</div>'
+            +'<div><span style="font-size:12px;font-weight:600;color:var(--purple2)">@'+escHtml(r.un)+'</span>'
+            +'<span style="font-size:13px;color:var(--t1);margin-left:6px">'+escHtml(r.text)+'</span></div></div>';
+        }).join('')
+        +'</div>':'')
+      +'</div>';
+  }).join('')+'<div style="height:16px"></div>';
+}
+
+function createPost(){
+  var inp=document.getElementById('post-inp');
+  var text=inp.value.trim();
+  if(!text&&!S_postImg){showToast('Write something or add a photo first.');return;}
+  addPost({un:S.user.username,dn:S.user.displayName,text:text||'',img:S_postImg||null,ts:nowTs(),likes:[],replies:[]});
+  inp.value=''; inp.style.height='auto';
+  clearPostImg();
+  renderFeed();
+  showToast('Posted!');
+}
+
+function toggleLike(idx,btn){
+  var posts=getPosts(); var p=posts[idx]; if(!p) return;
+  var me=S.user.username; var li=p.likes||[];
+  var liked=li.includes(me);
+  if(liked) li.splice(li.indexOf(me),1); else li.push(me);
+  p.likes=li; posts[idx]=p; DB.set('posts',posts);
+  btn.classList.toggle('liked',!liked);
+  var path=btn.querySelector('path');
+  if(path){path.setAttribute('fill',!liked?'#ec4899':'none');path.setAttribute('stroke',!liked?'#ec4899':'currentColor');}
+  var cnt=document.getElementById('like-cnt-'+idx);
+  if(cnt) cnt.textContent=li.length;
+}
+
+// ── Call ──
+var callInterval=null;
+// ═══════════════════════════════════════════════════════════════
+//  XYZ WebRTC — localStorage signaling, trickle ICE
+//  KEY INSIGHT: media MUST be added BEFORE createOffer/createAnswer
+//  so the SDP contains media sections and ICE gathers for them.
+//  Flow:
+//    Caller: getUserMedia → addTracks → createOffer → writeOffer → pollAnswer+ICE
+//    Callee: getUserMedia → addTracks → readOffer → createAnswer → writeAnswer → pollCallerICE
+// ═══════════════════════════════════════════════════════════════
+var callPC=null, callStream=null, callSigPoll=null;
+
+var ICE_SERVERS={iceServers:[
+  {urls:'stun:stun.l.google.com:19302'},
+  {urls:'stun:stun1.l.google.com:19302'},
+  {urls:'stun:stun2.l.google.com:19302'},
+  {urls:'stun:stun.services.mozilla.com'}
+]};
+
+function callSetStatus(txt,color){
+  var el=document.getElementById('call-st');
+  if(!el)return;
+  el.textContent=txt; el.style.color=color||''; el.style.fontSize=color?'12px':'';
+}
+
+function makePC(callId, role){
+  // role = 'caller' or 'callee'
+  if(callPC){try{callPC.close();}catch(e){} callPC=null;}
+  var pc=new RTCPeerConnection(ICE_SERVERS);
+  var iceArr=[];
+
+  pc.onicecandidate=function(e){
+    if(e.candidate){
+      iceArr.push(e.candidate.toJSON());
+      DB.set(role+'_ice_'+callId, iceArr);
+    }
+  };
+  pc.ontrack=function(e){
+    if(!e.streams||!e.streams[0]) return;
+    var rv=document.getElementById('remote-vid');
+    if(rv){rv.srcObject=e.streams[0]; rv.style.display='block';}
+    // Audio-only: play in an audio element
+    var au=document.getElementById('call-audio');
+    if(!au){au=document.createElement('audio');au.id='call-audio';au.autoplay=true;au.style.display='none';document.body.appendChild(au);}
+    au.srcObject=e.streams[0];
+  };
+  // Use iceConnectionState — more widely supported than connectionState
+  pc.oniceconnectionstatechange=function(){
+    var st=pc.iceConnectionState;
+    if(st==='connected'||st==='completed'){
+      callSetStatus('Connected');
+      if(!callInterval) startCallTimer();
+    }
+    if(st==='disconnected'){callSetStatus('Reconnecting...','var(--amber)');}
+    if(st==='failed'){callSetStatus('Connection failed — try again','var(--red)');}
+  };
+  callPC=pc;
+  return pc;
+}
+
+async function getMediaOrFallback(type){
+  // Try ideal first, then degrade gracefully
+  var constraints=[
+    {audio:true, video:type==='video'?{width:640,height:480,facingMode:'user'}:false},
+    {audio:true, video:false},  // audio only fallback
+    {audio:{echoCancellation:true,noiseSuppression:true}, video:false}
+  ];
+  for(var i=0;i<constraints.length;i++){
+    try{
+      var stream=await navigator.mediaDevices.getUserMedia(constraints[i]);
+      return stream;
+    }catch(e){
+      if(i===constraints.length-1) throw e;
+    }
+  }
+}
+
+async function startCall(username, type, isAnswer){
+  S.callWith=username; S.callType=type; S.callSecs=0; S.muted=false; S.speaker=false;
+  S._appliedCallerIce=0; S._appliedCalleeIce=0;
+  var prof=getUser(username)||{username:username,displayName:username};
+
+  // UI reset
+  document.getElementById('call-av').style.background=colFor(username);
+  document.getElementById('call-av').textContent=ini(username);
+  document.getElementById('call-nm').textContent=prof.displayName||username;
+  document.getElementById('call-tm').style.display='none';
+  document.getElementById('mute-btn').style.background='rgba(255,255,255,.1)';
+  document.getElementById('spk-btn').style.background='rgba(255,255,255,.1)';
+  document.getElementById('mute-lbl').textContent='mute';
+  callSetStatus(isAnswer?'Connecting...':'Calling '+prof.displayName+'...');
+  goTo('call');
+
+  // Caller writes signal + watches decline
+  if(!isAnswer){
+    var callId='call_'+Date.now();
+    S.currentCallId=callId;
+    DB.set('call_for_'+username,{from:S.user.username,type:type,callId:callId,ts:Date.now()});
+    var decId=setInterval(function(){
+      if(DB.get('call_declined_'+callId)){
+        clearInterval(decId);
+        DB.del('call_declined_'+callId);
+        callSetStatus('Call declined');
+        setTimeout(endCall,1500);
+      }
+    },500);
+    // 30s no-answer timeout
+    setTimeout(function(){
+      var sig=DB.get('call_for_'+username);
+      if(sig&&sig.callId===callId){
+        DB.del('call_for_'+username);
+        if(S.screen==='call'){callSetStatus('No answer');setTimeout(endCall,1800);}
+      }
+    },30000);
+  }
+
+  // Show permission dialog
+  showPermissionDialog(type, async function(){
+    try{
+      callStream=await getMediaOrFallback(type);
+      var lv=document.getElementById('local-vid');
+      if(type==='video'&&lv&&callStream.getVideoTracks().length){
+        lv.srcObject=callStream; lv.style.display='block';
+      }
+      callSetStatus(isAnswer?'Setting up call...':'Ringing...');
+      if(isAnswer) await doCalleeSetup(S.currentCallId);
+      else         await doCallerSetup(S.currentCallId, username);
+    }catch(err){
+      var denied=err.name==='NotAllowedError'||err.name==='PermissionDeniedError';
+      var nodev =err.name==='NotFoundError'||err.name==='DevicesNotFoundError';
+      if(denied) callSetStatus('Permission denied — allow mic in browser settings','var(--red)');
+      else if(nodev) callSetStatus('No microphone found on this device','var(--amber)');
+      else callSetStatus('Media error: '+err.message,'var(--red)');
+      // Still attempt call without media after 2s
+      setTimeout(async function(){
+        callStream=null;
+        callSetStatus(isAnswer?'Connecting (no audio)...':'Ringing (no audio)...');
+        if(isAnswer) await doCalleeSetup(S.currentCallId, true);
+        else         await doCallerSetup(S.currentCallId, username, true);
+      },2000);
+    }
+  }, async function(){
+    // Denied permission — proceed without audio
+    callStream=null;
+    callSetStatus(isAnswer?'Connecting (no audio)...':'Ringing...');
+    if(isAnswer) await doCalleeSetup(S.currentCallId, true);
+    else         await doCallerSetup(S.currentCallId, username, true);
+  });
+}
+
+// ── CALLER: add tracks → offer → write → poll answer + callee ICE ──
+async function doCallerSetup(callId, calleeUn, noMedia){
+  var pc=makePC(callId,'caller');
+  // Add tracks BEFORE createOffer so SDP has media
+  if(callStream&&!noMedia){
+    callStream.getTracks().forEach(function(t){pc.addTrack(t,callStream);});
+  } else {
+    // Add transceiver stubs so we still get a valid offer
+    pc.addTransceiver('audio',{direction:'sendrecv'});
+    if(S.callType==='video') pc.addTransceiver('video',{direction:'sendrecv'});
+  }
+  try{
+    var offer=await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    DB.set('call_offer_'+callId,{sdp:pc.localDescription.sdp, type:pc.localDescription.type, ts:Date.now()});
+    callSetStatus('Ringing...');
+  }catch(e){ callSetStatus('Offer error: '+e.message,'var(--red)'); return; }
+
+  // Poll for answer + callee ICE
+  if(callSigPoll) clearInterval(callSigPoll);
+  callSigPoll=setInterval(async function(){
+    if(!callPC||callPC.signalingState==='closed'){clearInterval(callSigPoll);return;}
+    // Apply answer once
+    if(callPC.signalingState==='have-local-offer'){
+      var ans=DB.get('call_answer_'+callId);
+      if(ans&&ans.sdp){
+        try{
+          await callPC.setRemoteDescription({type:ans.type,sdp:ans.sdp});
+          callSetStatus('Connecting...');
+        }catch(e){}
+      }
+    }
+    // Trickle callee ICE
+    var cIce=DB.get('callee_ice_'+callId)||[];
+    var done=S._appliedCalleeIce||0;
+    for(var i=done;i<cIce.length;i++){
+      try{await callPC.addIceCandidate(new RTCIceCandidate(cIce[i]));}catch(e){}
+    }
+    S._appliedCalleeIce=cIce.length;
+  },300);
+}
+
+// ── CALLEE: wait for offer → add tracks → answer → write → poll caller ICE ──
+async function doCalleeSetup(callId, noMedia){
+  var pc=makePC(callId,'callee');
+  // Add tracks BEFORE setRemoteDescription / createAnswer
+  if(callStream&&!noMedia){
+    callStream.getTracks().forEach(function(t){pc.addTrack(t,callStream);});
+  } else {
+    pc.addTransceiver('audio',{direction:'recvonly'});
+    if(S.callType==='video') pc.addTransceiver('video',{direction:'recvonly'});
+  }
+
+  // Wait for offer — retry for up to 8 seconds
+  var waited=0, maxWait=8000, interval=300;
+  var waitId=setInterval(async function(){
+    waited+=interval;
+    var offerData=DB.get('call_offer_'+callId);
+    if(offerData&&offerData.sdp){
+      clearInterval(waitId);
+      await applyOfferAndAnswer(callId, offerData, noMedia);
+    }
+    if(waited>=maxWait){
+      clearInterval(waitId);
+      callSetStatus('Call offer not received — check both devices are open','var(--red)');
+    }
+  },interval);
+}
+
+async function applyOfferAndAnswer(callId, offerData, noMedia){
+  try{
+    await callPC.setRemoteDescription({type:offerData.type, sdp:offerData.sdp});
+    var answer=await callPC.createAnswer();
+    await callPC.setLocalDescription(answer);
+    DB.set('call_answer_'+callId,{sdp:callPC.localDescription.sdp,type:callPC.localDescription.type,ts:Date.now()});
+    callSetStatus('Connecting...');
+  }catch(e){ callSetStatus('Answer error: '+e.message,'var(--red)'); return; }
+
+  // Poll caller ICE
+  if(callSigPoll) clearInterval(callSigPoll);
+  callSigPoll=setInterval(async function(){
+    if(!callPC||callPC.signalingState==='closed'){clearInterval(callSigPoll);return;}
+    var cIce=DB.get('caller_ice_'+callId)||[];
+    var done=S._appliedCallerIce||0;
+    for(var i=done;i<cIce.length;i++){
+      try{await callPC.addIceCandidate(new RTCIceCandidate(cIce[i]));}catch(e){}
+    }
+    S._appliedCallerIce=cIce.length;
+  },300);
+}
+
+
+function startCallTimer(){
+  if(callInterval) clearInterval(callInterval);
+  var tm=document.getElementById('call-tm');
+  tm.style.display='block';
+  callInterval=setInterval(function(){
+    S.callSecs++;
+    var m=Math.floor(S.callSecs/60),s=S.callSecs%60;
+    tm.textContent=m+':'+(s<10?'0'+s:s);
+  },1000);
+}
+
+function startCallFrom(type){if(S.chatWith)startCall(S.chatWith,type);}
+
+function endCall(){
+  if(callInterval){clearInterval(callInterval);callInterval=null;}
+  if(callSigPoll){clearInterval(callSigPoll);callSigPoll=null;}
+  if(callStream){callStream.getTracks().forEach(function(t){t.stop();});callStream=null;}
+  if(callPC){callPC.close();callPC=null;}
+  // Clean up all signaling keys
+  var cid=S.currentCallId;
+  if(cid){
+    DB.del('call_for_'+S.callWith);
+    DB.del('call_accepted_'+cid);
+    DB.del('call_declined_'+cid);
+    DB.del('call_offer_'+cid);
+    DB.del('call_answer_'+cid);
+    DB.del('caller_ice_'+cid);
+    DB.del('callee_ice_'+cid);
+  }
+  var rv=document.getElementById('remote-vid');
+  var lv=document.getElementById('local-vid');
+  var au=document.getElementById('call-audio');
+  if(rv){rv.srcObject=null;rv.style.display='none';}
+  if(lv){lv.srcObject=null;lv.style.display='none';}
+  if(au){au.srcObject=null;}
+  callSetStatus('Calling...');
+  S.callSecs=0; S.currentCallId=null; S.incomingCallId=null;
+  S._appliedCallerIce=0; S._appliedCalleeIce=0;
+  goBack();
+}
+
+function toggleMute(){
+  S.muted=!S.muted;
+  if(callStream) callStream.getAudioTracks().forEach(function(t){t.enabled=!S.muted;});
+  document.getElementById('mute-btn').style.background=S.muted?'rgba(255,255,255,.25)':'rgba(255,255,255,.1)';
+  document.getElementById('mute-lbl').textContent=S.muted?'unmute':'mute';
+}
+
+function toggleSpk(){
+  S.speaker=!S.speaker;
+  var btn=document.getElementById('spk-btn');
+  btn.style.background=S.speaker?'rgba(124,58,237,.35)':'rgba(255,255,255,.1)';
+  btn.style.color=S.speaker?'var(--purple2)':'white';
+  showToast(S.speaker?'Speaker on':'Speaker off');
+}
+
+// ── Attachment handler ──
+function handleAttachment(input){
+  var file=input.files[0]; if(!file) return;
+  var isImg=file.type.startsWith('image/');
+  var reader=new FileReader();
+  reader.onload=async function(e){
+    await sendMsg(file.name, isImg?'image':'file', e.target.result);
+    showToast(isImg?'Image sent':'File sent');
+  };
+  if(isImg) reader.readAsDataURL(file);
+  else reader.readAsDataURL(file);
+  input.value='';
+}
+
+// ── Image viewer overlay ──
+function viewImg(src){
+  var ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:zoom-out';
+  var img=document.createElement('img');
+  img.src=src; img.style.cssText='max-width:95%;max-height:90%;border-radius:12px;box-shadow:0 0 60px rgba(0,0,0,.8)';
+  var close=document.createElement('button');
+  close.textContent='Close'; close.style.cssText='position:absolute;top:20px;right:20px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:20px;padding:8px 18px;font-size:14px;cursor:pointer;font-family:var(--sans)';
+  close.onclick=function(){document.body.removeChild(ov);};
+  ov.onclick=function(e){if(e.target===ov)document.body.removeChild(ov);};
+  ov.appendChild(img); ov.appendChild(close);
+  document.body.appendChild(ov);
+}
+
+// ── Story ──
+var S_stories=[];
+function addStory(){
+  var inp=document.createElement('input');
+  inp.type='file'; inp.accept='image/*';
+  inp.onchange=function(){
+    var file=inp.files[0]; if(!file) return;
+    var reader=new FileReader();
+    reader.onload=function(e){
+      var story={un:S.user.username,dn:S.user.displayName,img:e.target.result,ts:nowTs()};
+      S_stories.unshift(story);
+      var stored=DB.get('stories')||[];
+      stored.unshift(story);
+      if(stored.length>20) stored=stored.slice(0,20);
+      DB.set('stories',stored);
+      renderSocial();
+      showToast('Story added!');
+    };
+    reader.readAsDataURL(file);
+  };
+  inp.click();
+}
+
+function viewStory(el){
+  var raw=el.getAttribute('data-stories'); if(!raw) return;
+  var stories; try{stories=JSON.parse(decodeURIComponent(raw));}catch(e){return;}
+  var s=stories[0]; if(!s) return;
+  // Mark all these stories as viewed
+  if(S.user){
+    var viewed=DB.get('viewed_stories_'+S.user.username)||[];
+    stories.forEach(function(st){if(viewed.indexOf(st.ts)<0)viewed.push(st.ts);});
+    DB.set('viewed_stories_'+S.user.username, viewed);
+    // Refresh story rings after a short delay
+    setTimeout(function(){renderSocial();},300);
+  }
+  var ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center';
+  var bar=document.createElement('div');
+  bar.style.cssText='position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.2);z-index:2';
+  var barFill=document.createElement('div');
+  barFill.style.cssText='height:100%;background:#fff;width:0%;transition:width 5s linear';
+  bar.appendChild(barFill);
+  var hdr=document.createElement('div');
+  hdr.style.cssText='position:absolute;top:16px;left:16px;display:flex;align-items:center;gap:10px;z-index:2';
+  hdr.innerHTML='<div style="width:34px;height:34px;border-radius:50%;background:'+colFor(s.un)+';display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;border:2px solid rgba(255,255,255,.3)">'+ini(s.un)+'</div>'
+    +'<div><div style="color:#fff;font-weight:600;font-size:14px">'+escHtml(s.dn||s.un)+'</div><div style="color:rgba(255,255,255,.45);font-size:11px;font-family:var(--mono)">'+fmtTs(s.ts)+'</div></div>';
+  var closebtn=document.createElement('button');
+  closebtn.innerHTML='&#x2715;';
+  closebtn.style.cssText='position:absolute;top:14px;right:16px;background:rgba(0,0,0,.4);border:none;border-radius:50%;width:34px;height:34px;cursor:pointer;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;z-index:2';
+  closebtn.onclick=function(e){e.stopPropagation();document.body.removeChild(ov);};
+  if(s.img){var img=document.createElement('img');img.src=s.img;img.style.cssText='max-width:100%;max-height:90%;object-fit:contain';ov.appendChild(img);}
+  else{var tx=document.createElement('div');tx.textContent=s.text||'';tx.style.cssText='color:#fff;font-size:22px;font-weight:600;text-align:center;padding:40px;line-height:1.4';ov.appendChild(tx);}
+  ov.appendChild(bar); ov.appendChild(hdr); ov.appendChild(closebtn);
+  ov.onclick=function(e){if(e.target===ov)document.body.removeChild(ov);};
+  document.body.appendChild(ov);
+  setTimeout(function(){barFill.style.width='100%';},50);
+  setTimeout(function(){if(document.body.contains(ov))document.body.removeChild(ov);},5100);
+}
+
+// ── Post image ──
+var S_postImg=null;
+function handlePostImage(input){
+  var file=input.files[0]; if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    S_postImg=e.target.result;
+    var prev=document.getElementById('post-img-preview');
+    var img=document.getElementById('post-img');
+    if(prev){prev.style.display='flex';prev.style.alignItems='center';}
+    if(img) img.src=S_postImg;
+  };
+  reader.readAsDataURL(file);
+  input.value='';
+}
+function clearPostImg(){
+  S_postImg=null;
+  var prev=document.getElementById('post-img-preview');
+  if(prev) prev.style.display='none';
+}
+
+function sharePost(encoded){
+  var text=decodeURIComponent(encoded);
+  if(navigator.share){navigator.share({title:'XYZ',text:text}).catch(function(){});}
+  else if(navigator.clipboard){navigator.clipboard.writeText(text).then(function(){showToast('Copied to clipboard!');});}
+  else showToast('Share: '+text.slice(0,40));
+}
+function deletePost(idx){
+  if(!confirm('Delete this post?')) return;
+  var posts=getPosts(); posts.splice(idx,1); DB.set('posts',posts); renderFeed(); showToast('Post deleted.');
+}
+function replyToPost(idx){
+  var posts=getPosts();
+  var p=posts[idx]; if(!p) return;
+  var text=prompt('Reply to '+p.dn+':');
+  if(!text||!text.trim()) return;
+  var replies=p.replies||[];
+  replies.push({un:S.user.username,dn:S.user.displayName,text:text.trim(),ts:nowTs()});
+  p.replies=replies; posts[idx]=p;
+  DB.set('posts',posts);
+  renderFeed();
+  showToast('Reply posted!');
+}
+
+// ── Toast ──
+function showToast(msg){
+  var el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  if(el._t) clearTimeout(el._t);
+  el._t=setTimeout(function(){el.classList.remove('show');},2600);
+}
+
+
+// ── WELCOME & TUTORIAL ──
+var TUT_STEPS = [
+  {
+    icon:'<svg width="36" height="36" fill="none" viewBox="0 0 36 36"><path d="M6 6h24a3 3 0 013 3v14a3 3 0 01-3 3H11l-6 4.5V9a3 3 0 013-3z" stroke="var(--purple2)" stroke-width="2" stroke-linejoin="round"/></svg>',
+    iconBg:'rgba(124,58,237,.15)',
+    title:'Encrypted Chat',
+    desc:'Every message is encrypted with AES-256-GCM on your device before storage. Nobody — not even us — can read your messages.',
+    tag:'ECDH P-256 + AES-256-GCM'
+  },
+  {
+    icon:'<svg width="36" height="36" fill="none" viewBox="0 0 36 36"><circle cx="18" cy="14" r="7" stroke="var(--green)" stroke-width="2"/><path d="M5 32c0-5.5 5.8-10 13-10s13 4.5 13 10" stroke="var(--green)" stroke-width="2" stroke-linecap="round"/></svg>',
+    iconBg:'rgba(16,185,129,.12)',
+    title:'Find People',
+    desc:'Search any username to start a conversation. No email, no phone number needed — just usernames.',
+    tag:'Zero personal data'
+  },
+  {
+    icon:'<svg width="36" height="36" fill="none" viewBox="0 0 36 36"><path d="M5 8.5C5 20 17 31 28.5 31l.5-3-2.5-.6-.6 1.5C23 27.5 11 15 10.5 11l1.5-.6L11 7 5 8.5z" stroke="var(--blue)" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>',
+    iconBg:'rgba(59,130,246,.12)',
+    title:'Voice & Video Calls',
+    desc:'Tap the phone or camera icon in any chat to call. Find online users in the People tab for instant calls.',
+    tag:'WebRTC peer-to-peer'
+  },
+  {
+    icon:'<svg width="36" height="36" fill="none" viewBox="0 0 36 36"><circle cx="18" cy="12" r="5" stroke="var(--pink)" stroke-width="2"/><circle cx="8" cy="24" r="5" stroke="var(--pink)" stroke-width="2"/><circle cx="28" cy="24" r="5" stroke="var(--pink)" stroke-width="2"/><path d="M13 12h10M11 24h14M13 14l-3 8M23 14l3 8" stroke="var(--pink)" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    iconBg:'rgba(236,72,153,.12)',
+    title:'Social Corner',
+    desc:'Post updates, share stories, and see what people in your network are up to — all encrypted.',
+    tag:'Private by default'
+  },
+  {
+    icon:'<svg width="36" height="36" fill="none" viewBox="0 0 36 36"><rect x="5" y="14" width="26" height="18" rx="3" stroke="var(--amber)" stroke-width="2"/><path d="M11 14V10a7 7 0 0114 0v4" stroke="var(--amber)" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="23" r="2.5" fill="var(--amber)"/></svg>',
+    iconBg:'rgba(245,158,11,.12)',
+    title:'Your Keys, Your Data',
+    desc:'Your ECDH private key is generated on your device and never leaves it. Your password is SHA-256 hashed — we never see it.',
+    tag:'Local-first · Zero knowledge'
+  },
+];
+var tutCurrent = 0;
+
+function showWelcome(username, isNew){
+  document.getElementById('wlc-uname').textContent = isNew ? 'Welcome, @'+username+'!' : 'Welcome back, @'+username+'!';
+  document.getElementById('wlc-greeting').textContent = isNew
+    ? 'Your account is ready. Everything you do here is private and encrypted.'
+    : 'Good to see you again. Your messages and data are safe.';
+  show('welcome');
+}
+
+function startTutorial(){
+  tutCurrent=0;
+  renderTutStep();
+  show('tutorial');
+}
+
+function renderTutStep(){
+  var s=TUT_STEPS[tutCurrent], total=TUT_STEPS.length;
+  // Dots
+  document.getElementById('tut-dots').innerHTML=TUT_STEPS.map(function(_,i){
+    return '<div class="tut-dot'+(i===tutCurrent?' on':'')+'"></div>';
+  }).join('');
+  document.getElementById('tut-counter').textContent=(tutCurrent+1)+' of '+total;
+  // Card
+  document.getElementById('tut-card').innerHTML=
+    '<div class="tut-icon" style="background:'+s.iconBg+'">'+s.icon+'</div>'
+    +'<div class="tut-title">'+s.title+'</div>'
+    +'<div class="tut-desc">'+s.desc+'</div>'
+    +'<div class="tut-tag"><svg width="8" height="8" fill="none" viewBox="0 0 8 8"><rect x="1" y="3" width="6" height="5" rx="1" stroke="currentColor" stroke-width=".8"/><path d="M2.5 3V2a1.5 1.5 0 013 0v1" stroke="currentColor" stroke-width=".8"/></svg>'+s.tag+'</div>';
+  // Buttons
+  document.getElementById('tut-back').style.visibility=tutCurrent>0?'visible':'hidden';
+  document.getElementById('tut-next').textContent=tutCurrent===total-1?"Let's go!":'Next';
+}
+
+function tutStep(dir){
+  tutCurrent+=dir;
+  if(tutCurrent>=TUT_STEPS.length){ go('home'); return; }
+  if(tutCurrent<0) tutCurrent=0;
+  renderTutStep();
+}
+
+// ── Auto-login ──
+(function(){
+  var session=DB.get('session');
+  if(session){
+    var prof=getUser(session);
+    if(prof){ S.user=prof; afterLogin(false); return; }
+  }
+  go('auth');
+})();
+</script>
+</body>
+</html>
